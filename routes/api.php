@@ -14,6 +14,27 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+Route::middleware('auth:sanctum')->get('/user', function (Request $request) 
+{
     return $request->user();
 });
+
+Route::get('/health', function ()
+{
+    return response()->json([
+        'status' => 'ok',
+        'timestamp' => now()->toISOString(),
+    ]);
+});
+
+Route::post('/tick', function (Request $request)
+{
+    $ts = $request->input('timestamp_ms');
+
+    return response()->json([
+        'received' => true,
+        'timestamp_ms' => $ts,
+    ]);
+});
+
+
