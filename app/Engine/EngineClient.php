@@ -20,20 +20,27 @@ class EngineClient
     /**
      * GET a path of the engine's API and return the JSON answer.
      *
+     * @param  array<string, string|int>  $query
      * @return array<string, mixed>
      *
      * @throws EngineUnavailable
+     * @throws EngineNotFound
      */
-    public function get(string $path): array
+    public function get(string $path, array $query = []): array
     {
         try {
-            $response = Http::baseUrl($this->url)->timeout($this->timeout)->acceptJson()->get($path);
+            $response = Http::baseUrl($this->url)->timeout($this->timeout)->acceptJson()->get($path, $query);
         } catch (ConnectionException $exception) {
             throw new EngineUnavailable("The engine does not answer at {$this->url}.", previous: $exception);
         }
 
+        $error = $response->json('error') ?? $response->reason();
+
+        if ($response->notFound()) {
+            throw new EngineNotFound("The engine does not know {$path}: {$error}");
+        }
+
         if ($response->failed()) {
-            $error = $response->json('error') ?? $response->reason();
             throw new EngineUnavailable("The engine answered {$path} with {$response->status()}: {$error}");
         }
 

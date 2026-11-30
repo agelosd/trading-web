@@ -22,7 +22,7 @@ class EngineOverview
             $risk = $this->engine->get('/risk');
             $strategies = $this->engine->get('/strategies');
             $metrics = $this->engine->get('/metrics');
-        } catch (EngineUnavailable $exception) {
+        } catch (EngineUnavailable|EngineNotFound $exception) {
             return ['reachable' => false, 'error' => $exception->getMessage(), 'checked_at' => $checkedAt];
         }
 

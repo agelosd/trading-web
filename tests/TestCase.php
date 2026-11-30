@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
@@ -13,6 +14,9 @@ abstract class TestCase extends BaseTestCase
 
         // Tests check the page data, not the rendered HTML; without this a running `composer dev` is asked to render.
         config()->set('inertia.ssr.enabled', false);
+
+        // No test may reach a real engine: every engine answer must be faked.
+        Http::preventStrayRequests();
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void

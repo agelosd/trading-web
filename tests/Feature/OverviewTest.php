@@ -22,7 +22,6 @@ class OverviewTest extends TestCase
         parent::setUp();
 
         config()->set('trading.engine.url', self::ENGINE);
-        Http::preventStrayRequests();
         $this->actingAs(User::factory()->create());
     }
 
