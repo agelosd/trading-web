@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
+import { adoptPositions } from '@/actions/App/Http/Controllers/ControlController';
+import ConfirmAction from '@/components/engine/ConfirmAction.vue';
 import EngineReadingStatus from '@/components/engine/EngineReadingStatus.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +38,18 @@ usePoll(5000, { only: ['engine'] });
                 <AlertTitle>The engine and Alpaca disagree</AlertTitle>
                 <AlertDescription>
                     At least one symbol differs; see the rows marked below.
+                    Either accept what Alpaca holds, or trade on Alpaca's
+                    website until it matches and then release the kill switch on
+                    the Overview.
+                    <div class="mt-3">
+                        <ConfirmAction
+                            :action="adoptPositions()"
+                            label="Accept Alpaca's holdings"
+                            title="Accept what Alpaca holds?"
+                            description="The engine records every difference as a manual trade at Alpaca's average price, so its record matches the account, and releases the kill switch. No order is sent to Alpaca."
+                            confirm-label="Accept"
+                        />
+                    </div>
                 </AlertDescription>
             </Alert>
 

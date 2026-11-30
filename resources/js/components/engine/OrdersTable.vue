@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { cancelOrder } from '@/actions/App/Http/Controllers/ControlController';
+import ConfirmAction from '@/components/engine/ConfirmAction.vue';
 import StatusBadge from '@/components/engine/StatusBadge.vue';
 import { money, quantity, timeFromMs } from '@/lib/format';
 import { instance } from '@/routes';
 import type { Order } from '@/types/engine';
+
+// Orders still waiting at the broker can be canceled.
+const OPEN = ['submitted', 'accepted', 'partially_filled'];
 
 defineProps<{
     orders: Order[];
@@ -32,6 +37,7 @@ defineProps<{
                     <th class="px-3 py-2 text-right font-medium">Filled</th>
                     <th class="px-3 py-2 text-right font-medium">Fill price</th>
                     <th class="px-3 py-2 font-medium">Note</th>
+                    <th class="px-3 py-2" />
                 </tr>
             </thead>
             <tbody>
@@ -94,6 +100,20 @@ defineProps<{
                     </td>
                     <td class="px-3 py-2 text-muted-foreground">
                         {{ order.reason }}
+                    </td>
+                    <td class="px-3 py-2 text-right">
+                        <ConfirmAction
+                            v-if="OPEN.includes(order.status)"
+                            :action="
+                                cancelOrder({
+                                    clientOrderId: order.client_order_id,
+                                })
+                            "
+                            label="Cancel"
+                            :title="`Cancel this ${order.side} order for ${order.symbol}?`"
+                            description="The engine asks Alpaca to cancel it. Whatever was filled already stays filled."
+                            confirm-label="Cancel the order"
+                        />
                     </td>
                 </tr>
             </tbody>

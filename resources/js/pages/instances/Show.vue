@@ -3,6 +3,7 @@ import { Head, setLayoutProps, usePoll } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import EngineReadingStatus from '@/components/engine/EngineReadingStatus.vue';
 import OrdersTable from '@/components/engine/OrdersTable.vue';
+import InstanceControls from '@/components/engine/InstanceControls.vue';
 import StatusBadge from '@/components/engine/StatusBadge.vue';
 import {
     Card,
@@ -61,6 +62,10 @@ const activity = computed(() => {
                     on {{ engine.data.instance.symbols.join(', ') }},
                     {{ engine.data.instance.mode }}
                 </span>
+                <InstanceControls
+                    :id="engine.data.instance.id"
+                    :status="engine.data.instance.status"
+                />
             </div>
             <p
                 v-if="engine.data.instance.error"

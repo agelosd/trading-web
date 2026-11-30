@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Head, usePoll } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import {
+    engageKillSwitch,
+    releaseKillSwitch,
+} from '@/actions/App/Http/Controllers/ControlController';
+import ConfirmAction from '@/components/engine/ConfirmAction.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -131,6 +136,26 @@ function money(value: number | null): string {
                                   'No reason given'
                                 : 'Strategies may place orders'
                         }}
+                        <div class="mt-3">
+                            <ConfirmAction
+                                v-if="overview.kill_switch.engaged"
+                                :action="releaseKillSwitch()"
+                                label="Release"
+                                title="Release the kill switch?"
+                                description="Strategies may place orders again right away. Make sure the reason for the kill switch is dealt with (see Positions)."
+                                confirm-label="Release it"
+                            />
+                            <ConfirmAction
+                                v-else
+                                :action="engageKillSwitch()"
+                                label="Engage"
+                                variant="destructive"
+                                title="Engage the kill switch?"
+                                description="Every order a strategy tries to place is rejected until the kill switch is released. Open orders stay open; cancel them on the Orders page if needed."
+                                confirm-label="Engage it"
+                                ask-reason
+                            />
+                        </div>
                     </CardContent>
                 </Card>
 

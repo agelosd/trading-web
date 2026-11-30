@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
 import EngineReadingStatus from '@/components/engine/EngineReadingStatus.vue';
+import InstanceControls from '@/components/engine/InstanceControls.vue';
 import StatusBadge from '@/components/engine/StatusBadge.vue';
 import { count, money, profitClass } from '@/lib/format';
 import { instance, instances } from '@/routes';
@@ -57,6 +58,7 @@ usePoll(5000, { only: ['engine'] });
                             <th class="px-3 py-2 text-right font-medium">
                                 Fills
                             </th>
+                            <th class="px-3 py-2" />
                         </tr>
                     </thead>
                     <tbody>
@@ -110,6 +112,12 @@ usePoll(5000, { only: ['engine'] });
                             </td>
                             <td class="px-3 py-2 text-right">
                                 {{ count(row.metrics.fills) }}
+                            </td>
+                            <td class="px-3 py-2 text-right">
+                                <InstanceControls
+                                    :id="row.id"
+                                    :status="row.status"
+                                />
                             </td>
                         </tr>
                     </tbody>

@@ -3,6 +3,7 @@
 namespace App\Engine;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -34,6 +35,37 @@ class EngineClient
             throw new EngineUnavailable("The engine does not answer at {$this->url}.", previous: $exception);
         }
 
+        return $this->answer($path, $response);
+    }
+
+    /**
+     * POST a command to the engine's API and return the JSON answer.
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     *
+     * @throws EngineUnavailable
+     * @throws EngineNotFound
+     */
+    public function post(string $path, array $body = []): array
+    {
+        try {
+            $response = Http::baseUrl($this->url)->timeout($this->timeout)->acceptJson()->asJson()->post($path, (object) $body);
+        } catch (ConnectionException $exception) {
+            throw new EngineUnavailable("The engine does not answer at {$this->url}.", previous: $exception);
+        }
+
+        return $this->answer($path, $response);
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws EngineUnavailable
+     * @throws EngineNotFound
+     */
+    private function answer(string $path, Response $response): array
+    {
         $error = $response->json('error') ?? $response->reason();
 
         if ($response->notFound()) {

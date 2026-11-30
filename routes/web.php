@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BacktestController;
+use App\Http\Controllers\ControlController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\InstanceController;
 use App\Http\Controllers\OrderController;
@@ -22,6 +23,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('history', [HistoryController::class, 'prices'])->name('history');
     Route::get('history/instances', [HistoryController::class, 'instances'])->name('history.instances');
     Route::get('history/fills', [HistoryController::class, 'fills'])->name('history.fills');
+
+    // Commands to the engine (W6); each is confirmed in the browser first.
+    Route::middleware('throttle:30,1')->prefix('controls')->name('control.')->group(function () {
+        Route::post('kill-switch/engage', [ControlController::class, 'engageKillSwitch'])->name('kill-switch.engage');
+        Route::post('kill-switch/release', [ControlController::class, 'releaseKillSwitch'])->name('kill-switch.release');
+        Route::post('instances/{id}/start', [ControlController::class, 'startInstance'])->name('instance.start');
+        Route::post('instances/{id}/stop', [ControlController::class, 'stopInstance'])->name('instance.stop');
+        Route::post('orders/{clientOrderId}/cancel', [ControlController::class, 'cancelOrder'])->name('order.cancel');
+        Route::post('positions/adopt', [ControlController::class, 'adoptPositions'])->name('positions.adopt');
+    });
 });
 
 require __DIR__.'/settings.php';
