@@ -12,6 +12,10 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # GitHub has no PostgreSQL server; setup and tests use an in-memory SQLite database there.
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
 
     steps:
       - name: Checkout code
