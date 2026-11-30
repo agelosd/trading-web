@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BacktestController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\InstanceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OverviewController;
@@ -18,7 +19,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('backtests', [BacktestController::class, 'index'])->name('backtests');
     Route::get('backtests/{run}', [BacktestController::class, 'show'])->name('backtest');
     Route::get('backtests/{run}/{instance}', [BacktestController::class, 'instance'])->name('backtest.instance');
-    Route::inertia('history', 'Upcoming', ['title' => 'History', 'step' => 'W5', 'description' => 'Past fills, profit curves of live instances and the price chart.'])->name('history');
+    Route::get('history', [HistoryController::class, 'prices'])->name('history');
+    Route::get('history/instances', [HistoryController::class, 'instances'])->name('history.instances');
+    Route::get('history/fills', [HistoryController::class, 'fills'])->name('history.fills');
 });
 
 require __DIR__.'/settings.php';

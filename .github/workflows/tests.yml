@@ -12,10 +12,28 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    # GitHub has no PostgreSQL server; setup and tests use an in-memory SQLite database there.
+    # The app's own database is in-memory SQLite here. The PostgreSQL server below only serves the History tests,
+    # which create and drop throwaway databases on it (tests/Support/ThrowawayTradeDatabase.php).
     env:
       DB_CONNECTION: sqlite
       DB_DATABASE: ":memory:"
+      TEST_PGSQL_HOST: 127.0.0.1
+      TEST_PGSQL_PORT: 5432
+      TEST_PGSQL_USERNAME: postgres
+      TEST_PGSQL_PASSWORD: postgres
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout code
