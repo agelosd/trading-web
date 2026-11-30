@@ -39,3 +39,70 @@ type EngineReachable = {
 };
 
 export type EngineOverview = EngineUnreachable | EngineReachable;
+
+// One read from the engine (app/Engine/EngineReading.php): the data, or why it could not be read.
+export type EngineReading<T> =
+    | { reachable: true; error: null; checked_at: string; data: T }
+    | { reachable: false; error: string; checked_at: string; data: null };
+
+export type InstancePosition = {
+    symbol: string;
+    quantity: number | null;
+    average_price: number | null;
+    realized_pnl: number | null;
+    unrealized_pnl: number | null;
+};
+
+export type Instance = {
+    id: string;
+    type: string;
+    symbols: string[];
+    mode: string;
+    status: string;
+    error: string;
+    pnl: {
+        realized: number | null;
+        unrealized: number | null;
+        today: number | null;
+    };
+    open_orders: number | null;
+    metrics: {
+        trades: number | null;
+        bars: number | null;
+        orders_submitted: number | null;
+        orders_rejected: number | null;
+        fills: number | null;
+        late_trades: number | null;
+    };
+    positions: InstancePosition[];
+};
+
+export type AccountPosition = {
+    symbol: string;
+    engine: number | null;
+    broker: number | null;
+    broker_average_price: number | null;
+    match: boolean;
+    owners: { owner: string; quantity: number | null }[];
+};
+
+export type Positions = {
+    match: boolean;
+    positions: AccountPosition[];
+};
+
+export type Order = {
+    client_order_id: string;
+    instance: string;
+    symbol: string;
+    side: string;
+    type: string;
+    qty: number | null;
+    limit_price: number | null;
+    status: string;
+    filled_qty: number | null;
+    average_fill_price: number | null;
+    reason: string;
+    updated_ms: number | null;
+    simulated: boolean;
+};

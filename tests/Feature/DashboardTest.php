@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -18,6 +19,7 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard()
     {
+        Http::fake(['*' => Http::failedConnection()]);
         $user = User::factory()->create();
         $this->actingAs($user);
 
@@ -27,7 +29,9 @@ class DashboardTest extends TestCase
 
     public function test_every_menu_page_needs_a_login_and_renders()
     {
+        config()->set('trading.backtest_results_path', '/nonexistent');
         $pages = ['instances', 'positions', 'orders', 'backtests', 'history'];
+        Http::fake(['*' => Http::failedConnection()]);
 
         foreach ($pages as $page) {
             $this->get(route($page))->assertRedirect(route('login'));
