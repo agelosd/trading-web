@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\OverviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', OverviewController::class)->name('dashboard');
     Route::inertia('instances', 'Upcoming', ['title' => 'Instances', 'step' => 'W3', 'description' => 'The strategy instances: state, settings and profit.'])->name('instances');
     Route::inertia('positions', 'Upcoming', ['title' => 'Positions', 'step' => 'W3', 'description' => 'What the engine holds, next to what Alpaca reports.'])->name('positions');
     Route::inertia('orders', 'Upcoming', ['title' => 'Orders', 'step' => 'W3', 'description' => 'Open and recent orders.'])->name('orders');

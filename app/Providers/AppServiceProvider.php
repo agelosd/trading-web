@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Engine\EngineClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(EngineClient::class, fn () => new EngineClient(
+            url: (string) config('trading.engine.url'),
+            timeout: (float) config('trading.engine.timeout'),
+        ));
     }
 
     /**
