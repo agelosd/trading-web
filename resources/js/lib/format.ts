@@ -47,3 +47,36 @@ export function profitClass(value: number | null | undefined): string {
         ? 'text-green-600 dark:text-green-500'
         : 'text-red-600 dark:text-red-500';
 }
+
+export function percent(value: number | null | undefined): string {
+    if (value === null || value === undefined) {
+        return DASH;
+    }
+
+    return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} %`;
+}
+
+export function decimal(value: number | null | undefined, digits = 2): string {
+    if (value === null || value === undefined) {
+        return DASH;
+    }
+
+    return value.toLocaleString(undefined, { maximumFractionDigits: digits });
+}
+
+// "2025-09-30T00:00:00Z" -> the date only.
+export function day(value: string | null | undefined): string {
+    if (!value) {
+        return DASH;
+    }
+
+    return new Date(value).toLocaleDateString();
+}
+
+export function dateTime(value: string | null | undefined): string {
+    if (!value) {
+        return DASH;
+    }
+
+    return new Date(value).toLocaleString();
+}

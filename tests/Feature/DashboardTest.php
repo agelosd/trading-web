@@ -29,6 +29,7 @@ class DashboardTest extends TestCase
 
     public function test_every_menu_page_needs_a_login_and_renders()
     {
+        config()->set('trading.backtest_results_path', '/nonexistent');
         $pages = ['instances', 'positions', 'orders', 'backtests', 'history'];
         Http::fake(['*' => Http::failedConnection()]);
 
