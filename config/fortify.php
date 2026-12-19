@@ -115,7 +115,7 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        'login' => null, // no block after wrong tries: see FortifyServiceProvider::configureActions
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
     ],
