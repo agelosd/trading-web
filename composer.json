@@ -53,6 +53,13 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "rm -f public/hot",
+            "npm run build",
+            "@php artisan optimize:clear",
+            "PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8000 --no-reload"
+        ],
         "lint": [
             "pint --parallel"
         ],
