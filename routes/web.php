@@ -26,6 +26,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Commands to the engine (W6); each is confirmed in the browser first.
     Route::middleware('throttle:30,1')->prefix('controls')->name('control.')->group(function () {
+        Route::post('feed/start', [ControlController::class, 'startFeed'])->name('feed.start');
+        Route::post('feed/stop', [ControlController::class, 'stopFeed'])->name('feed.stop');
         Route::post('kill-switch/engage', [ControlController::class, 'engageKillSwitch'])->name('kill-switch.engage');
         Route::post('kill-switch/release', [ControlController::class, 'releaseKillSwitch'])->name('kill-switch.release');
         Route::post('instances/{id}/start', [ControlController::class, 'startInstance'])->name('instance.start');

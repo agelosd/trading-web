@@ -36,6 +36,9 @@ class OverviewTest extends TestCase
 
         Http::fake([
             self::ENGINE.'/feed' => Http::response(['feed' => 'running', 'connected' => true]),
+            self::ENGINE.'/prices' => Http::response(['prices' => [
+                ['symbol' => 'BTC/USD', 'price' => 97412.5, 'quantity' => 0.0031, 'trade_id' => 7, 'exchange_timestamp_ms' => 1_766_000_000_000, 'timestamp_ms' => 1_766_000_000_050],
+            ]]),
             self::ENGINE.'/risk' => Http::response([
                 'orders_last_minute' => 2,
                 'max_orders_per_minute' => 60,
@@ -59,6 +62,48 @@ class OverviewTest extends TestCase
                 'feed' => ['trades' => 12345],
             ]),
         ]);
+    }
+
+    public function test_it_shows_the_latest_prices_with_only_the_shown_fields()
+    {
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('prices.reachable', true)
+                ->where('prices.data', [
+                    ['symbol' => 'BTC/USD', 'price' => 97412.5, 'quantity' => 0.0031, 'time_ms' => 1_766_000_000_000],
+                ]));
+    }
+
+    public function test_an_engine_older_than_the_price_list_only_affects_the_prices_card()
+    {
+        // Registered first, so it wins over the /prices answer of fakeEngine().
+        Http::fake([self::ENGINE.'/prices' => Http::response(['error' => 'not found'], 404)]);
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.reachable', true)
+                ->where('prices.reachable', false)
+                ->where('prices.error', 'This engine has no price list yet: start it again from a new build.'));
+    }
+
+    public function test_the_prices_alone_can_be_asked_again()
+    {
+        $this->fakeEngine();
+
+        $page = $this->get(route('dashboard'))->assertOk();
+
+        $page->assertInertia(fn (Assert $page) => $page->reloadOnly('prices', fn (Assert $reload) => $reload
+            ->where('prices.data.0.symbol', 'BTC/USD')
+            ->missing('overview')));
+
+        // 5 reads for the full page, then only /prices for the reload.
+        Http::assertSentCount(6);
+        Http::assertSent(fn ($request) => $request->url() === self::ENGINE.'/prices');
     }
 
     public function test_it_shows_a_running_engine()
@@ -129,7 +174,7 @@ class OverviewTest extends TestCase
 
         $this->get(route('dashboard'))->assertOk();
 
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
         Http::assertNotSent(fn ($request) => $request->method() !== 'GET');
     }
 }

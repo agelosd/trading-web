@@ -19,6 +19,29 @@ class ControlController extends Controller
 {
     public function __construct(private readonly EngineClient $engine) {}
 
+    public function startFeed(Request $request): RedirectResponse
+    {
+        return $this->send($request, 'start the market feed', function () {
+            $answer = $this->engine->post('/feed/start');
+
+            // Connecting to Alpaca takes a moment, so the first answer usually says "not connected yet".
+            if (data_get($answer, 'connected') === true) {
+                return ['success', 'Market feed started and connected.'];
+            }
+
+            return ['info', 'Market feed started; it connects to Alpaca within a few seconds.'];
+        });
+    }
+
+    public function stopFeed(Request $request): RedirectResponse
+    {
+        return $this->send($request, 'stop the market feed', function () {
+            $this->engine->post('/feed/stop');
+
+            return ['success', 'Market feed stopped: running strategies see no new prices.'];
+        });
+    }
+
     public function engageKillSwitch(Request $request): RedirectResponse
     {
         $validated = $request->validate(['reason' => ['required', 'string', 'max:200']]);

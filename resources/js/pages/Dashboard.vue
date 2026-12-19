@@ -4,6 +4,8 @@ import { computed } from 'vue';
 import {
     engageKillSwitch,
     releaseKillSwitch,
+    startFeed,
+    stopFeed,
 } from '@/actions/App/Http/Controllers/ControlController';
 import ConfirmAction from '@/components/engine/ConfirmAction.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -15,8 +17,13 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { quantity } from '@/lib/format';
 import { dashboard } from '@/routes';
-import type { EngineOverview } from '@/types/engine';
+import type {
+    EngineOverview,
+    EngineReading,
+    LatestPrice,
+} from '@/types/engine';
 
 defineOptions({
     layout: {
@@ -31,10 +38,34 @@ defineOptions({
 
 const props = defineProps<{
     overview: EngineOverview;
+    prices: EngineReading<LatestPrice[]>;
 }>();
 
-// Ask the server for a fresh snapshot every 5 seconds (only this page's data, not the whole page).
+// Ask the server for a fresh snapshot every 5 seconds (only this page's data, not the whole page),
+// and for the latest prices every 2 seconds, so the feed can be seen moving.
 usePoll(5000, { only: ['overview'] });
+usePoll(2000, { only: ['prices'] });
+
+// How long ago each trade happened, as seen when the prices were read.
+function ago(timeMs: number | null): string {
+    if (timeMs === null) {
+        return '–';
+    }
+
+    const seconds = Math.max(
+        0,
+        Math.round((Date.parse(props.prices.checked_at) - timeMs) / 1000),
+    );
+
+    if (seconds < 60) {
+        return `${seconds} s ago`;
+    }
+    if (seconds < 3600) {
+        return `${Math.round(seconds / 60)} min ago`;
+    }
+
+    return new Date(timeMs).toLocaleString();
+}
 
 const checkedAt = computed(() =>
     new Date(props.overview.checked_at).toLocaleTimeString(),
@@ -107,6 +138,24 @@ function money(value: number | null): string {
                     <CardContent class="text-sm text-muted-foreground">
                         {{ overview.feed.trades?.toLocaleString() ?? '–' }}
                         trades received
+                        <div class="mt-3">
+                            <ConfirmAction
+                                v-if="overview.feed.running"
+                                :action="stopFeed()"
+                                label="Stop feed"
+                                title="Stop the market feed?"
+                                description="The engine disconnects from Alpaca's price stream. Running strategies keep running but see no new prices, so they make no decisions until the feed is started again."
+                                confirm-label="Stop it"
+                            />
+                            <ConfirmAction
+                                v-else
+                                :action="startFeed()"
+                                label="Start feed"
+                                title="Start the market feed?"
+                                description="The engine connects to Alpaca's price stream and receives every trade of its symbols. This only receives data; it places no orders."
+                                confirm-label="Start it"
+                            />
+                        </div>
                     </CardContent>
                 </Card>
 
@@ -202,6 +251,88 @@ function money(value: number | null): string {
                     </CardContent>
                 </Card>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardDescription>Latest prices</CardDescription>
+                    <CardTitle
+                        class="text-sm font-normal text-muted-foreground"
+                    >
+                        The last trade of each symbol the feed has received,
+                        refreshed every 2 seconds
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p
+                        v-if="!prices.reachable"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ prices.error }}
+                    </p>
+                    <p
+                        v-else-if="prices.data.length === 0"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{
+                            overview.feed.running
+                                ? 'No trades yet; they appear as soon as the feed receives them.'
+                                : 'Start the feed to see prices.'
+                        }}
+                    </p>
+                    <div v-else class="overflow-x-auto rounded-xl border">
+                        <table class="w-full text-sm">
+                            <thead
+                                class="bg-muted/50 text-left text-muted-foreground"
+                            >
+                                <tr>
+                                    <th class="px-3 py-2 font-medium">
+                                        Symbol
+                                    </th>
+                                    <th
+                                        class="px-3 py-2 text-right font-medium"
+                                    >
+                                        Price
+                                    </th>
+                                    <th
+                                        class="px-3 py-2 text-right font-medium"
+                                    >
+                                        Size
+                                    </th>
+                                    <th
+                                        class="px-3 py-2 text-right font-medium"
+                                    >
+                                        Last trade
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="row in prices.data"
+                                    :key="row.symbol"
+                                    class="border-t"
+                                >
+                                    <td class="px-3 py-2 font-medium">
+                                        {{ row.symbol }}
+                                    </td>
+                                    <td
+                                        class="px-3 py-2 text-right tabular-nums"
+                                    >
+                                        {{ money(row.price) }}
+                                    </td>
+                                    <td
+                                        class="px-3 py-2 text-right tabular-nums"
+                                    >
+                                        {{ quantity(row.quantity) }}
+                                    </td>
+                                    <td class="px-3 py-2 text-right">
+                                        {{ ago(row.time_ms) }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </CardContent>
+            </Card>
 
             <p class="text-xs text-muted-foreground">
                 Clock:

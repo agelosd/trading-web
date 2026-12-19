@@ -86,6 +86,29 @@ class EngineReader
     }
 
     /**
+     * The latest trade of every symbol the feed has seen, by symbol.
+     *
+     * @return list<array{symbol: string, price: mixed, quantity: mixed, time_ms: mixed}>
+     *
+     * @throws EngineUnavailable also when the engine is older than GET /prices (2026-12-19)
+     */
+    public function prices(): array
+    {
+        try {
+            $answer = $this->engine->get('/prices');
+        } catch (EngineNotFound) {
+            throw new EngineUnavailable('This engine has no price list yet: start it again from a new build.');
+        }
+
+        return array_map(fn (array $tick) => [
+            'symbol' => (string) data_get($tick, 'symbol'),
+            'price' => data_get($tick, 'price'),
+            'quantity' => data_get($tick, 'quantity'),
+            'time_ms' => data_get($tick, 'exchange_timestamp_ms'),
+        ], self::rows(data_get($answer, 'prices')));
+    }
+
+    /**
      * @param  array<mixed>  $instance
      * @return array<string, mixed>
      */

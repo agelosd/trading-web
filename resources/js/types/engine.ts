@@ -106,3 +106,11 @@ export type Order = {
     updated_ms: number | null;
     simulated: boolean;
 };
+
+// The latest trade of one symbol, from the engine's market feed (EngineReader::prices).
+export type LatestPrice = {
+    symbol: string;
+    price: number | null;
+    quantity: number | null;
+    time_ms: number | null;
+};

@@ -50,9 +50,40 @@ class ControlTest extends TestCase
         Http::fake();
 
         $this->post(route('control.kill-switch.release'))->assertRedirect(route('login'));
+        $this->post(route('control.feed.start'))->assertRedirect(route('login'));
         $this->post(route('control.instance.stop', ['id' => 'ma-1h']))->assertRedirect(route('login'));
 
         Http::assertNothingSent();
+    }
+
+    public function test_starting_and_stopping_the_market_feed()
+    {
+        $this->login();
+        Log::spy();
+        Http::fake([
+            self::ENGINE.'/feed/start' => Http::response(['feed' => 'running', 'connected' => false]),
+            self::ENGINE.'/feed/stop' => Http::response(['feed' => 'stopped', 'connected' => false]),
+        ]);
+
+        $this->from(route('dashboard'))->post(route('control.feed.start'))->assertRedirect(route('dashboard'));
+        $this->assertSame(['type' => 'info', 'message' => 'Market feed started; it connects to Alpaca within a few seconds.'], $this->toast());
+
+        $this->from(route('dashboard'))->post(route('control.feed.stop'))->assertRedirect(route('dashboard'));
+        $this->assertSame(['type' => 'success', 'message' => 'Market feed stopped: running strategies see no new prices.'], $this->toast());
+
+        Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request->url() === self::ENGINE.'/feed/start' && $request->body() === '{}');
+        Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request->url() === self::ENGINE.'/feed/stop');
+        Log::shouldHaveReceived('info')->with('Dashboard command by owner@example.com: start the market feed');
+    }
+
+    public function test_a_feed_that_connects_at_once_is_shown_as_connected()
+    {
+        $this->login();
+        Http::fake([self::ENGINE.'/feed/start' => Http::response(['feed' => 'running', 'connected' => true])]);
+
+        $this->from(route('dashboard'))->post(route('control.feed.start'));
+
+        $this->assertSame(['type' => 'success', 'message' => 'Market feed started and connected.'], $this->toast());
     }
 
     public function test_engaging_the_kill_switch_sends_the_reason_and_logs_who()
