@@ -12,12 +12,15 @@ class OverviewController extends Controller
 {
     /**
      * Show the overview; the page asks again every few seconds for fresh numbers, and more often for the prices.
+     * The paper account is read once after the page is shown (deferred: a question to Alpaca must not slow the
+     * page down) and again only when asked for, never by the polling.
      */
     public function __invoke(EngineOverview $overview, EngineReader $reader): Response
     {
         return Inertia::render('Dashboard', [
             'overview' => fn () => $overview->snapshot(),
             'prices' => fn () => EngineReading::attempt(fn () => $reader->prices()),
+            'account' => Inertia::defer(fn () => EngineReading::attempt(fn () => $reader->account())),
         ]);
     }
 }

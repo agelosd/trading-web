@@ -65,6 +65,14 @@ export type Instance = {
         unrealized: number | null;
         today: number | null;
     };
+    // The instance's money (engine: budget required since 2026-12-19); all null from an older engine.
+    money: {
+        budget: number | null;
+        cash: number | null;
+        reserved: number | null;
+        available: number | null;
+        equity: number | null;
+    };
     open_orders: number | null;
     metrics: {
         trades: number | null;
@@ -113,4 +121,16 @@ export type LatestPrice = {
     price: number | null;
     quantity: number | null;
     time_ms: number | null;
+};
+
+// The paper account at Alpaca next to the engine's paper budgets (EngineReader::account).
+export type PaperAccount = {
+    cash: number | null;
+    equity: number | null;
+    buying_power: number | null;
+    currency: string;
+    status: string;
+    paper_budgets: number | null;
+    manual_holdings: number | null;
+    fits: boolean;
 };

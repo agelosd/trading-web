@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, usePoll } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Deferred, Head, router, usePoll } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import {
     engageKillSwitch,
     releaseKillSwitch,
@@ -10,6 +10,7 @@ import {
 import ConfirmAction from '@/components/engine/ConfirmAction.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -23,6 +24,7 @@ import type {
     EngineOverview,
     EngineReading,
     LatestPrice,
+    PaperAccount,
 } from '@/types/engine';
 
 defineOptions({
@@ -39,7 +41,35 @@ defineOptions({
 const props = defineProps<{
     overview: EngineOverview;
     prices: EngineReading<LatestPrice[]>;
+    // Loaded right after the page is shown, then only on request (each read asks Alpaca).
+    account?: EngineReading<PaperAccount>;
 }>();
+
+const refreshingAccount = ref(false);
+
+function refreshAccount(): void {
+    router.reload({
+        only: ['account'],
+        onStart: () => (refreshingAccount.value = true),
+        onFinish: () => (refreshingAccount.value = false),
+    });
+}
+
+const accountRows = computed(() => {
+    if (!props.account?.reachable) {
+        return [];
+    }
+
+    const account = props.account.data;
+
+    return [
+        { label: 'Equity', value: account.equity },
+        { label: 'Cash', value: account.cash },
+        { label: 'Buying power', value: account.buying_power },
+        { label: 'Paper budgets', value: account.paper_budgets },
+        { label: 'Manual holdings', value: account.manual_holdings },
+    ];
+});
 
 // Ask the server for a fresh snapshot every 5 seconds (only this page's data, not the whole page),
 // and for the latest prices every 2 seconds, so the feed can be seen moving.
@@ -251,6 +281,92 @@ function money(value: number | null): string {
                     </CardContent>
                 </Card>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardDescription>Paper account at Alpaca</CardDescription>
+                    <CardTitle
+                        class="text-sm font-normal text-muted-foreground"
+                    >
+                        A "paper" instance starts only if the budgets of all
+                        paper instances plus the manual holdings fit in the
+                        equity. Read when the page opens, not refreshed by
+                        itself.
+                    </CardTitle>
+                </CardHeader>
+                <CardContent class="text-sm">
+                    <Deferred data="account">
+                        <template #fallback>
+                            <p class="text-muted-foreground">Asking Alpaca…</p>
+                        </template>
+
+                        <p
+                            v-if="account && !account.reachable"
+                            class="text-muted-foreground"
+                        >
+                            {{ account.error }}
+                        </p>
+                        <template v-else-if="account">
+                            <div class="mb-3 flex flex-wrap items-center gap-2">
+                                <Badge
+                                    :variant="
+                                        account.data.fits
+                                            ? 'secondary'
+                                            : 'destructive'
+                                    "
+                                >
+                                    {{
+                                        account.data.fits
+                                            ? 'budgets fit'
+                                            : 'budgets too high'
+                                    }}
+                                </Badge>
+                                <span
+                                    v-if="!account.data.fits"
+                                    class="text-destructive"
+                                >
+                                    Paper instances will not start: lower their
+                                    budgets in the strategies file.
+                                </span>
+                            </div>
+                            <dl class="grid grid-cols-2 gap-3 md:grid-cols-5">
+                                <div
+                                    v-for="row in accountRows"
+                                    :key="row.label"
+                                >
+                                    <dt class="text-muted-foreground">
+                                        {{ row.label }}
+                                    </dt>
+                                    <dd class="font-medium tabular-nums">
+                                        {{ money(row.value) }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </template>
+                        <div class="mt-3 flex items-center gap-3">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                :disabled="refreshingAccount"
+                                @click="refreshAccount"
+                            >
+                                Ask again
+                            </Button>
+                            <span
+                                v-if="account"
+                                class="text-xs text-muted-foreground"
+                            >
+                                Read at
+                                {{
+                                    new Date(
+                                        account.checked_at,
+                                    ).toLocaleTimeString()
+                                }}
+                            </span>
+                        </div>
+                    </Deferred>
+                </CardContent>
+            </Card>
 
             <Card>
                 <CardHeader>

@@ -80,3 +80,15 @@ export function dateTime(value: string | null | undefined): string {
 
     return new Date(value).toLocaleString();
 }
+
+// Equity minus budget: what an instance has gained (> 0) or lost (< 0) so far; null when either is unknown.
+export function equityChange(money: {
+    budget: number | null;
+    equity: number | null;
+}): number | null {
+    if (money.budget === null || money.equity === null) {
+        return null;
+    }
+
+    return money.equity - money.budget;
+}

@@ -52,6 +52,7 @@ class EnginePagesTest extends TestCase
                 ['symbol' => 'BTC/USD', 'quantity' => 0.01, 'average_price' => 60000.0, 'realized_pnl' => 5.0, 'unrealized_pnl' => -1.5],
             ],
             'pnl' => ['realized' => 5.0, 'unrealized' => -1.5, 'today' => 3.5],
+            'money' => ['budget' => 1000.0, 'cash' => 400.0, 'reserved' => 50.0, 'available' => 350.0, 'equity' => 998.5],
             'open_orders' => 1,
             'consumer' => ['name' => 'strategy.'.$id, 'queued' => 0],
         ];
@@ -96,6 +97,7 @@ class EnginePagesTest extends TestCase
                 ->has('engine.data', 2)
                 ->where('engine.data.0.id', 'ma-1h')
                 ->where('engine.data.0.pnl', ['realized' => 5, 'unrealized' => -1.5, 'today' => 3.5])
+                ->where('engine.data.0.money', ['budget' => 1000, 'cash' => 400, 'reserved' => 50, 'available' => 350, 'equity' => 998.5])
                 ->where('engine.data.0.positions.0.symbol', 'BTC/USD')
                 ->where('engine.data.1.status', 'failed')
                 ->where('engine.data.1.error', 'onStart threw')
@@ -116,6 +118,7 @@ class EnginePagesTest extends TestCase
                 ->component('instances/Show')
                 ->where('id', 'ma-1h')
                 ->where('engine.data.instance.metrics.orders_rejected', 1)
+                ->where('engine.data.instance.money.available', 350)
                 ->where('engine.data.orders.0.client_order_id', 'o-1')
                 ->missing('engine.data.orders.0.broker_order_id')
             );

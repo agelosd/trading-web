@@ -109,6 +109,34 @@ class EngineReader
     }
 
     /**
+     * The paper account's money at the broker next to the budgets of the engine's paper instances. Each call is a
+     * question to Alpaca, which limits questions per minute (shared with the orders): ask it on demand, not by polling.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EngineUnavailable also when the engine is older than GET /account (2026-12-20)
+     */
+    public function account(): array
+    {
+        try {
+            $answer = $this->engine->get('/account');
+        } catch (EngineNotFound) {
+            throw new EngineUnavailable('This engine has no account check yet: start it again from a new build.');
+        }
+
+        return [
+            'cash' => data_get($answer, 'cash'),
+            'equity' => data_get($answer, 'equity'),
+            'buying_power' => data_get($answer, 'buying_power'),
+            'currency' => (string) data_get($answer, 'currency', ''),
+            'status' => (string) data_get($answer, 'status', ''),
+            'paper_budgets' => data_get($answer, 'paper_budgets'),
+            'manual_holdings' => data_get($answer, 'manual_holdings'),
+            'fits' => (bool) data_get($answer, 'fits', false),
+        ];
+    }
+
+    /**
      * @param  array<mixed>  $instance
      * @return array<string, mixed>
      */
@@ -133,6 +161,13 @@ class EngineReader
                 'realized' => data_get($instance, 'pnl.realized'),
                 'unrealized' => data_get($instance, 'pnl.unrealized'),
                 'today' => data_get($instance, 'pnl.today'),
+            ],
+            'money' => [
+                'budget' => data_get($instance, 'money.budget'),
+                'cash' => data_get($instance, 'money.cash'),
+                'reserved' => data_get($instance, 'money.reserved'),
+                'available' => data_get($instance, 'money.available'),
+                'equity' => data_get($instance, 'money.equity'),
             ],
             'open_orders' => data_get($instance, 'open_orders'),
             'metrics' => [

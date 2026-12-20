@@ -3,7 +3,7 @@ import { Head, Link, usePoll } from '@inertiajs/vue3';
 import EngineReadingStatus from '@/components/engine/EngineReadingStatus.vue';
 import InstanceControls from '@/components/engine/InstanceControls.vue';
 import StatusBadge from '@/components/engine/StatusBadge.vue';
-import { count, money, profitClass } from '@/lib/format';
+import { count, equityChange, money, profitClass } from '@/lib/format';
 import { instance, instances } from '@/routes';
 import type { EngineReading, Instance } from '@/types/engine';
 
@@ -43,6 +43,12 @@ usePoll(5000, { only: ['engine'] });
                             <th class="px-3 py-2 font-medium">Symbols</th>
                             <th class="px-3 py-2 font-medium">Mode</th>
                             <th class="px-3 py-2 font-medium">Status</th>
+                            <th class="px-3 py-2 text-right font-medium">
+                                Budget
+                            </th>
+                            <th class="px-3 py-2 text-right font-medium">
+                                Equity
+                            </th>
                             <th class="px-3 py-2 text-right font-medium">
                                 Today
                             </th>
@@ -88,6 +94,15 @@ usePoll(5000, { only: ['engine'] });
                                 >
                                     {{ row.error }}
                                 </div>
+                            </td>
+                            <td class="px-3 py-2 text-right">
+                                {{ money(row.money.budget) }}
+                            </td>
+                            <td
+                                class="px-3 py-2 text-right"
+                                :class="profitClass(equityChange(row.money))"
+                            >
+                                {{ money(row.money.equity) }}
                             </td>
                             <td
                                 class="px-3 py-2 text-right"

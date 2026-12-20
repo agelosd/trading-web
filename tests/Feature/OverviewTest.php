@@ -61,7 +61,80 @@ class OverviewTest extends TestCase
                 'clock' => ['enabled' => true, 'synced' => true, 'offset_ms' => 1.25],
                 'feed' => ['trades' => 12345],
             ]),
+            self::ENGINE.'/account' => Http::response([
+                'cash' => 98000.5,
+                'equity' => 100000.25,
+                'buying_power' => 196001.0,
+                'currency' => 'USD',
+                'status' => 'ACTIVE',
+                'paper_budgets' => 90000.0,
+                'manual_holdings' => 1500.0,
+                'fits' => true,
+                'account_number' => 'PA-not-shown',
+            ]),
         ]);
+    }
+
+    public function test_the_paper_account_is_read_after_the_page_with_only_the_shown_fields()
+    {
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->missing('account')
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('account.reachable', true)
+                    ->where('account.data', [
+                        'cash' => 98000.5,
+                        'equity' => 100000.25,
+                        'buying_power' => 196001,
+                        'currency' => 'USD',
+                        'status' => 'ACTIVE',
+                        'paper_budgets' => 90000,
+                        'manual_holdings' => 1500,
+                        'fits' => true,
+                    ])));
+    }
+
+    public function test_the_polling_never_asks_alpaca_for_the_account()
+    {
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->reloadOnly('overview', fn (Assert $reload) => $reload->missing('account'))
+                ->reloadOnly('prices', fn (Assert $reload) => $reload->missing('account')));
+
+        Http::assertNotSent(fn ($request) => $request->url() === self::ENGINE.'/account');
+    }
+
+    public function test_an_account_alpaca_cannot_answer_shows_why()
+    {
+        Http::fake([self::ENGINE.'/account' => Http::response(['error' => 'cannot ask the broker: timeout'], 503)]);
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('account.reachable', false)
+                    ->where('account.error', 'The engine answered /account with 503: cannot ask the broker: timeout')));
+    }
+
+    public function test_an_engine_older_than_the_account_check_only_affects_the_account_card()
+    {
+        Http::fake([self::ENGINE.'/account' => Http::response(['error' => 'not found'], 404)]);
+        $this->fakeEngine();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('overview.reachable', true)
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('account.reachable', false)
+                    ->where('account.error', 'This engine has no account check yet: start it again from a new build.')));
     }
 
     public function test_it_shows_the_latest_prices_with_only_the_shown_fields()

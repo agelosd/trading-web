@@ -12,7 +12,13 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { count, money, profitClass, quantity } from '@/lib/format';
+import {
+    count,
+    equityChange,
+    money,
+    profitClass,
+    quantity,
+} from '@/lib/format';
 import { instance as instanceRoute, instances } from '@/routes';
 import type { EngineReading, Instance, Order } from '@/types/engine';
 
@@ -29,6 +35,42 @@ setLayoutProps({
 });
 
 usePoll(5000, { only: ['engine'] });
+
+const moneyRows = computed(() => {
+    if (!props.engine.reachable) {
+        return [];
+    }
+
+    const instanceMoney = props.engine.data.instance.money;
+
+    return [
+        {
+            label: 'Budget',
+            value: instanceMoney.budget,
+            hint: 'what it started with',
+        },
+        {
+            label: 'Cash',
+            value: instanceMoney.cash,
+            hint: 'not spent on holdings',
+        },
+        {
+            label: 'Reserved',
+            value: instanceMoney.reserved,
+            hint: 'kept for open buy orders',
+        },
+        {
+            label: 'Available',
+            value: instanceMoney.available,
+            hint: 'what the next buy may use',
+        },
+        {
+            label: 'Equity',
+            value: instanceMoney.equity,
+            hint: 'cash plus holdings at the last price',
+        },
+    ];
+});
 
 const activity = computed(() => {
     if (!props.engine.reachable) {
@@ -110,6 +152,38 @@ const activity = computed(() => {
                     </CardHeader>
                 </Card>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle class="text-base">Money</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+                        <div v-for="item in moneyRows" :key="item.label">
+                            <dt class="text-muted-foreground">
+                                {{ item.label }}
+                            </dt>
+                            <dd
+                                class="font-medium"
+                                :class="
+                                    item.label === 'Equity'
+                                        ? profitClass(
+                                              equityChange(
+                                                  engine.data.instance.money,
+                                              ),
+                                          )
+                                        : ''
+                                "
+                            >
+                                {{ money(item.value) }}
+                            </dd>
+                            <dd class="text-xs text-muted-foreground">
+                                {{ item.hint }}
+                            </dd>
+                        </div>
+                    </dl>
+                </CardContent>
+            </Card>
 
             <Card>
                 <CardHeader>
