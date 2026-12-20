@@ -66,7 +66,7 @@ class ControlController extends Controller
     public function startInstance(Request $request, string $id): RedirectResponse
     {
         return $this->send($request, "start instance {$id}", function () use ($id) {
-            $instance = $this->engine->post('/strategies/'.rawurlencode($id).'/start');
+            $instance = $this->engine->post('/strategies/'.rawurlencode($id).'/start', timeout: (float) config('trading.engine.start_timeout'));
 
             // The engine answers with the instance; a strategy that throws while starting shows as failed.
             if (data_get($instance, 'status') === 'failed') {

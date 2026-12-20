@@ -141,6 +141,24 @@ class ControlTest extends TestCase
         $this->assertSame(['type' => 'success', 'message' => 'ma-1h stopped.'], $this->toast());
     }
 
+    public function test_a_start_may_take_longer_than_other_commands()
+    {
+        $this->login();
+        config()->set('trading.engine.timeout', 3);
+        config()->set('trading.engine.start_timeout', 45);
+        $timeouts = [];
+        Http::fake(function (Request $request, array $options) use (&$timeouts) {
+            $timeouts[parse_url($request->url(), PHP_URL_PATH)] = $options['timeout'];
+
+            return Http::response(['id' => 'ma-1h', 'status' => 'running']);
+        });
+
+        $this->from(route('instances'))->post(route('control.instance.start', ['id' => 'ma-1h']));
+        $this->from(route('instances'))->post(route('control.instance.stop', ['id' => 'ma-1h']));
+
+        $this->assertEquals(['/strategies/ma-1h/start' => 45, '/strategies/ma-1h/stop' => 3], $timeouts);
+    }
+
     public function test_a_start_that_fails_is_shown_as_an_error()
     {
         $this->login();

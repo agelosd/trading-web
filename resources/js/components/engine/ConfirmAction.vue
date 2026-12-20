@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import type { RouteDefinition } from '@/wayfinder';
 
 // A button that sends one command to the engine, but only after the confirmation dialog is accepted.
@@ -106,6 +107,7 @@ function confirm(): void {
                         "
                         :disabled="processing || (askReason && reason === '')"
                     >
+                        <Spinner v-if="processing" />
                         {{ confirmLabel }}
                     </Button>
                 </DialogFooter>

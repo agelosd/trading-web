@@ -28,8 +28,8 @@ defineProps<{
         :title="`Start ${id}?`"
         :description="
             status === 'failed'
-                ? 'The instance starts fresh after its failure and may place orders right away.'
-                : 'The instance starts reacting to prices and may place orders right away.'
+                ? 'The instance starts fresh after its failure: it loads the past prices it needs (a few seconds) and may then place orders right away.'
+                : 'The instance loads the past prices it needs (a few seconds), then reacts to new ones and may place orders right away.'
         "
         confirm-label="Start it"
     />

@@ -42,15 +42,16 @@ class EngineClient
      * POST a command to the engine's API and return the JSON answer.
      *
      * @param  array<string, mixed>  $body
+     * @param  float|null  $timeout  seconds, for a command that takes longer than the others
      * @return array<string, mixed>
      *
      * @throws EngineUnavailable
      * @throws EngineNotFound
      */
-    public function post(string $path, array $body = []): array
+    public function post(string $path, array $body = [], ?float $timeout = null): array
     {
         try {
-            $response = Http::baseUrl($this->url)->timeout($this->timeout)->acceptJson()->asJson()->post($path, (object) $body);
+            $response = Http::baseUrl($this->url)->timeout($timeout ?? $this->timeout)->acceptJson()->asJson()->post($path, (object) $body);
         } catch (ConnectionException $exception) {
             throw new EngineUnavailable("The engine does not answer at {$this->url}.", previous: $exception);
         }
