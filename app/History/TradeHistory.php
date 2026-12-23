@@ -5,15 +5,15 @@ namespace App\History;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Reads the engine's database (connection "trade", a read-only login): price bars, the instances' profit records,
- * their runs and their fills. Only plain PostgreSQL, no TimescaleDB functions.
+ * Reads the engine's database (connection "trade", a read-only login): the instances' profit records, their runs and
+ * their fills. Only plain PostgreSQL, no TimescaleDB functions.
  *
- * The columns read here are the contract with the engine's schemas `trading` and `market`.
+ * The columns read here are the contract with the engine's schema `trading`.
  */
 class TradeHistory
 {
     /**
-     * Time ranges the pages offer: how far back, and how long one candle or curve point is.
+     * Time ranges the pages offer: how far back, and how long one point of a curve is.
      */
     public const RANGES = [
         '1d' => ['label' => '1 day', 'span' => '1 day', 'bucket' => '5 minutes'],
@@ -26,54 +26,6 @@ class TradeHistory
     public const DEFAULT_RANGE = '1m';
 
     public function __construct(private readonly ConnectionInterface $db) {}
-
-    /**
-     * Symbols that have 1-minute bars stored.
-     *
-     * @return list<string>
-     */
-    public function symbols(): array
-    {
-        $rows = $this->select("SELECT DISTINCT symbol FROM market.bars WHERE timeframe = '1m' ORDER BY symbol");
-
-        return array_map(fn (array $row) => (string) $row['symbol'], $rows);
-    }
-
-    /**
-     * Candles built from the stored 1-minute bars, for the range before the newest stored bar
-     * (history may end in the past when nothing was downloaded lately).
-     *
-     * @return list<array{time: int, open: float, high: float, low: float, close: float, volume: float}>
-     */
-    public function candles(string $symbol, string $range): array
-    {
-        $settings = self::RANGES[$range];
-
-        $rows = $this->select(<<<'SQL'
-            WITH last AS (
-                SELECT max(time) AS time FROM market.bars WHERE symbol = ? AND timeframe = '1m'
-            )
-            SELECT extract(epoch FROM date_bin(?::interval, b.time, timestamptz '2000-01-01 00:00:00+00'))::bigint AS bucket,
-                   (array_agg(b.open ORDER BY b.time))[1] AS open,
-                   max(b.high) AS high,
-                   min(b.low) AS low,
-                   (array_agg(b.close ORDER BY b.time DESC))[1] AS close,
-                   sum(b.volume) AS volume
-            FROM market.bars b, last
-            WHERE b.symbol = ? AND b.timeframe = '1m' AND b.time > last.time - ?::interval
-            GROUP BY bucket
-            ORDER BY bucket
-            SQL, [$symbol, $settings['bucket'], $symbol, $settings['span']]);
-
-        return array_map(fn (array $row) => [
-            'time' => (int) $row['bucket'],
-            'open' => (float) $row['open'],
-            'high' => (float) $row['high'],
-            'low' => (float) $row['low'],
-            'close' => (float) $row['close'],
-            'volume' => (float) $row['volume'],
-        ], $rows);
-    }
 
     /**
      * Each instance's profit (realized + unrealized) over the range up to now: the last record in each period.

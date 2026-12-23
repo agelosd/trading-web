@@ -16,29 +16,6 @@ class HistoryController extends Controller
     public const FILLS_LIMIT = 500;
 
     /**
-     * The price chart from the stored bars.
-     */
-    public function prices(Request $request, TradeHistory $history): Response
-    {
-        $range = $this->range($request);
-
-        return Inertia::render('history/Prices', [
-            'ranges' => $this->rangeOptions(),
-            'range' => $range,
-            'history' => HistoryReading::attempt(function () use ($request, $history, $range) {
-                $symbols = $history->symbols();
-                $symbol = in_array($request->query('symbol'), $symbols, true) ? (string) $request->query('symbol') : ($symbols[0] ?? null);
-
-                return [
-                    'symbols' => $symbols,
-                    'symbol' => $symbol,
-                    'candles' => $symbol === null ? [] : $history->candles($symbol, $range),
-                ];
-            }),
-        ]);
-    }
-
-    /**
      * The instances' profit curves and their latest runs.
      */
     public function instances(Request $request, TradeHistory $history): Response

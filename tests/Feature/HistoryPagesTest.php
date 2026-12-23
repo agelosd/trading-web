@@ -32,84 +32,6 @@ class HistoryPagesTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * Two hours of 1-minute bars ending at 2026-09-30 01:59 UTC; the price rises by 1 each minute.
-     */
-    private function insertBars(string $symbol, float $start): void
-    {
-        $rows = [];
-        for ($minute = 0; $minute < 120; $minute++) {
-            $price = $start + $minute;
-            $rows[] = [
-                'symbol' => $symbol,
-                'timeframe' => '1m',
-                'time' => gmdate('Y-m-d H:i:sP', strtotime('2026-09-30 00:00:00 UTC') + $minute * 60),
-                'open' => $price,
-                'high' => $price + 0.5,
-                'low' => $price - 0.5,
-                'close' => $price + 1,
-                'volume' => 2,
-            ];
-        }
-        DB::connection('trade')->table('market.bars')->insert($rows);
-        DB::connection('trade')->table('market.bars')->insert(['symbol' => $symbol, 'timeframe' => '1h'] + array_slice($rows[0], 2));
-    }
-
-    public function test_the_prices_page_builds_candles_from_the_minute_bars()
-    {
-        $this->insertBars('BTC/USD', 100);
-        $this->insertBars('ETH/USD', 10);
-
-        $this->get(route('history', ['range' => '1w']))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('history/Prices')
-                ->where('range', '1w')
-                ->where('history.readable', true)
-                ->where('history.data.symbols', ['BTC/USD', 'ETH/USD'])
-                ->where('history.data.symbol', 'BTC/USD')
-                ->has('history.data.candles', 2)
-                ->where('history.data.candles.0', [
-                    'time' => strtotime('2026-09-30 00:00:00 UTC'),
-                    'open' => 100,
-                    'high' => 159.5,
-                    'low' => 99.5,
-                    'close' => 160,
-                    'volume' => 120,
-                ])
-                ->where('history.data.candles.1.close', 220)
-            );
-    }
-
-    public function test_the_prices_page_takes_the_range_before_the_newest_bar_and_another_symbol()
-    {
-        $this->insertBars('ETH/USD', 10);
-
-        $this->get(route('history', ['symbol' => 'ETH/USD', 'range' => '1d']))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('history.data.symbol', 'ETH/USD')
-                ->has('history.data.candles', 24)
-                ->where('history.data.candles.23.close', 130)
-            );
-
-        $this->get(route('history', ['symbol' => 'NOPE/USD']))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('history.data.symbol', 'ETH/USD')->where('range', '1m'));
-
-        $this->get(route('history', ['range' => 'forever']))->assertSessionHasErrors('range');
-    }
-
-    public function test_the_prices_page_without_history()
-    {
-        $this->get(route('history'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('history.data.symbol', null)
-                ->where('history.data.candles', [])
-            );
-    }
-
     public function test_the_instances_page_shows_profit_curves_and_runs()
     {
         $trade = DB::connection('trade');
@@ -128,10 +50,12 @@ class HistoryPagesTest extends TestCase
                 ('bo-4h', 'c', 'Breakout', 'paper', ARRAY['BTC/USD', 'ETH/USD'], now() - interval '5 days', now() - interval '4 days', true, 'onStart threw')
             SQL);
 
-        $this->get(route('history.instances', ['range' => '1w']))
+        $this->get(route('history', ['range' => '1w']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('history/Instances')
+                ->where('range', '1w')
+                ->where('history.readable', true)
                 ->has('history.data.curves', 2)
                 ->where('history.data.curves.0.instance', 'ma-1h')
                 ->where('history.data.curves.0.simulated', false)
@@ -146,6 +70,9 @@ class HistoryPagesTest extends TestCase
                 ->where('history.data.runs.2.failed', true)
                 ->where('history.data.runs.2.error', 'onStart threw')
             );
+
+        $this->get(route('history'))->assertInertia(fn (Assert $page) => $page->where('range', '1m'));
+        $this->get(route('history', ['range' => 'forever']))->assertSessionHasErrors('range');
     }
 
     public function test_the_fills_page_filters_by_instance_and_dry_runs()
@@ -193,7 +120,7 @@ class HistoryPagesTest extends TestCase
         $this->dropThrowawayTradeDatabase();
         config()->set('database.connections.trade.database', 'trade_web_test_missing');
 
-        foreach (['history', 'history.instances', 'history.fills'] as $route) {
+        foreach (['history', 'history.fills'] as $route) {
             $this->get(route($route))
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page

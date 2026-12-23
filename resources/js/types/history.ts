@@ -1,7 +1,5 @@
 // What the server sends from the engine's database (see app/History/TradeHistory.php).
 
-import type { EquityPoint } from '@/types/backtests';
-
 // One read from the database (app/History/HistoryReading.php): the data, or why it could not be read.
 export type HistoryReading<T> =
     | { readable: true; error: null; data: T }
@@ -9,14 +7,7 @@ export type HistoryReading<T> =
 
 export type RangeOption = { value: string; label: string };
 
-export type Candle = {
-    time: number;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume: number;
-};
+export type EquityPoint = { time: number; equity: number };
 
 export type ProfitCurve = {
     instance: string;

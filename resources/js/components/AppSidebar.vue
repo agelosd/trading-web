@@ -2,7 +2,6 @@
 import { Link } from '@inertiajs/vue3';
 import {
     Bot,
-    FlaskConical,
     FolderGit2,
     History,
     LayoutGrid,
@@ -22,14 +21,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import {
-    backtests,
-    dashboard,
-    history,
-    instances,
-    orders,
-    positions,
-} from '@/routes';
+import { dashboard, history, instances, orders, positions } from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -37,7 +29,6 @@ const mainNavItems: NavItem[] = [
     { title: 'Instances', href: instances(), icon: Bot },
     { title: 'Positions', href: positions(), icon: Wallet },
     { title: 'Orders', href: orders(), icon: ListOrdered },
-    { title: 'Backtests', href: backtests(), icon: FlaskConical },
     { title: 'History', href: history(), icon: History },
 ];
 

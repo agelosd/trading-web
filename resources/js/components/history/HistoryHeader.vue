@@ -4,9 +4,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { history } from '@/routes';
-import { fills, instances } from '@/routes/history';
+import { fills } from '@/routes/history';
 
-// Title, the three History tabs, and a red banner when the engine's database cannot be read.
+// Title, the two History tabs, and a red banner when the engine's database cannot be read.
 defineProps<{
     title: string;
     reading: { readable: boolean; error: string | null };
@@ -15,8 +15,7 @@ defineProps<{
 const { isCurrentUrl } = useCurrentUrl();
 
 const tabs = [
-    { title: 'Prices', href: history() },
-    { title: 'Instances', href: instances() },
+    { title: 'Instances', href: history() },
     { title: 'Fills', href: fills() },
 ];
 </script>

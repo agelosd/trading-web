@@ -6,9 +6,8 @@
 |--------------------------------------------------------------------------
 |
 | The dashboard never links against the engine. It reads the engine's HTTP
-| API (from the server, never from the browser), the backtest result files,
-| and later the engine's database through a read-only login ("trade"
-| connection in config/database.php).
+| API (from the server, never from the browser), and the engine's database
+| through a read-only login ("trade" connection in config/database.php).
 |
 */
 
@@ -21,7 +20,5 @@ return [
         // That is seconds; it gives up by itself after about half a minute when Alpaca does not answer.
         'start_timeout' => (float) env('TRADING_ENGINE_START_TIMEOUT', 45),
     ],
-
-    'backtest_results_path' => env('TRADING_BACKTEST_RESULTS', base_path('../trade/results')),
 
 ];

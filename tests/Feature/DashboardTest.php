@@ -11,6 +11,11 @@ class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_the_start_page_leads_to_the_overview()
+    {
+        $this->get(route('home'))->assertRedirect(route('dashboard'));
+    }
+
     public function test_guests_are_redirected_to_the_login_page()
     {
         $response = $this->get(route('dashboard'));
@@ -29,8 +34,7 @@ class DashboardTest extends TestCase
 
     public function test_every_menu_page_needs_a_login_and_renders()
     {
-        config()->set('trading.backtest_results_path', '/nonexistent');
-        $pages = ['instances', 'positions', 'orders', 'backtests', 'history'];
+        $pages = ['instances', 'positions', 'orders', 'history', 'history.fills'];
         Http::fake(['*' => Http::failedConnection()]);
 
         foreach ($pages as $page) {

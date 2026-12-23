@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import EquityChart from '@/components/backtests/EquityChart.vue';
+import EquityChart from '@/components/history/EquityChart.vue';
 import HistoryHeader from '@/components/history/HistoryHeader.vue';
 import RangePicker from '@/components/history/RangePicker.vue';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dateTime } from '@/lib/format';
 import { history as historyRoute } from '@/routes';
-import { instances } from '@/routes/history';
 import type {
     HistoryReading,
     InstanceRun,
@@ -18,10 +17,7 @@ import type {
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            { title: 'History', href: historyRoute() },
-            { title: 'Instances', href: instances() },
-        ],
+        breadcrumbs: [{ title: 'History', href: historyRoute() }],
     },
 });
 
@@ -58,7 +54,7 @@ const curves = computed(() =>
                     <RangePicker
                         :ranges="ranges"
                         :range="range"
-                        :route="instances"
+                        :route="historyRoute"
                     />
                 </CardHeader>
                 <CardContent>

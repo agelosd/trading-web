@@ -2,7 +2,7 @@
 import { ColorType, createChart, LineSeries } from 'lightweight-charts';
 import type { IChartApi, UTCTimestamp } from 'lightweight-charts';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { EquityPoint } from '@/types/backtests';
+import type { EquityPoint } from '@/types/history';
 
 // One or more profit curves on one time axis (TradingView's lightweight-charts).
 const props = defineProps<{

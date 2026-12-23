@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\BacktestController;
 use App\Http\Controllers\ControlController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\InstanceController;
@@ -17,14 +16,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('instances/{id}', [InstanceController::class, 'show'])->name('instance');
     Route::get('positions', PositionController::class)->name('positions');
     Route::get('orders', OrderController::class)->name('orders');
-    Route::get('backtests', [BacktestController::class, 'index'])->name('backtests');
-    Route::get('backtests/{run}', [BacktestController::class, 'show'])->name('backtest');
-    Route::get('backtests/{run}/{instance}', [BacktestController::class, 'instance'])->name('backtest.instance');
-    Route::get('history', [HistoryController::class, 'prices'])->name('history');
-    Route::get('history/instances', [HistoryController::class, 'instances'])->name('history.instances');
+    Route::get('history', [HistoryController::class, 'instances'])->name('history');
     Route::get('history/fills', [HistoryController::class, 'fills'])->name('history.fills');
 
-    // Commands to the engine (W6); each is confirmed in the browser first.
+    // Commands to the engine; each is confirmed in the browser first.
     Route::middleware('throttle:30,1')->prefix('controls')->name('control.')->group(function () {
         Route::post('feed/start', [ControlController::class, 'startFeed'])->name('feed.start');
         Route::post('feed/stop', [ControlController::class, 'stopFeed'])->name('feed.stop');

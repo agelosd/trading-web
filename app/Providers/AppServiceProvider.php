@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Backtests\BacktestResults;
 use App\Engine\EngineClient;
 use App\History\TradeHistory;
 use Carbon\CarbonImmutable;
@@ -22,10 +21,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(EngineClient::class, fn () => new EngineClient(
             url: (string) config('trading.engine.url'),
             timeout: (float) config('trading.engine.timeout'),
-        ));
-
-        $this->app->bind(BacktestResults::class, fn () => new BacktestResults(
-            root: (string) config('trading.backtest_results_path'),
         ));
 
         $this->app->bind(TradeHistory::class, fn () => new TradeHistory(DB::connection('trade')));

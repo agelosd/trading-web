@@ -111,7 +111,7 @@ return [
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'trading,market',
+            'search_path' => 'trading',
             'sslmode' => env('TRADE_DB_SSLMODE', 'prefer'),
         ],
 

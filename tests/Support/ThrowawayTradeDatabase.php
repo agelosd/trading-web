@@ -48,13 +48,6 @@ trait ThrowawayTradeDatabase
         DB::purge('trade');
         DB::connection('trade')->unprepared(<<<'SQL'
             CREATE SCHEMA trading;
-            CREATE SCHEMA market;
-            CREATE TABLE market.bars (
-                symbol text NOT NULL, timeframe text NOT NULL, time timestamptz NOT NULL,
-                open double precision NOT NULL, high double precision NOT NULL, low double precision NOT NULL,
-                close double precision NOT NULL, volume double precision NOT NULL,
-                PRIMARY KEY (symbol, timeframe, time)
-            );
             CREATE TABLE trading.equity (
                 time timestamptz NOT NULL, instance_id text NOT NULL,
                 realized_pnl double precision NOT NULL, unrealized_pnl double precision NOT NULL,

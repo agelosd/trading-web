@@ -1,5 +1,5 @@
 -- The dashboard's read-only login to the engine's database "trade" (connection "trade" in config/database.php).
--- It may read the schemas trading and market, and nothing else; every transaction it starts is read-only.
+-- It may read the schema trading, and nothing else; every transaction it starts is read-only.
 --
 -- Run once, as the database administrator, naming the role that owns the engine's tables (your Ubuntu user):
 --
@@ -14,8 +14,8 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'trade_dashboard') \gex
 ALTER ROLE trade_dashboard SET default_transaction_read_only = on;
 
 GRANT CONNECT ON DATABASE trade TO trade_dashboard;
-GRANT USAGE ON SCHEMA trading, market TO trade_dashboard;
-GRANT SELECT ON ALL TABLES IN SCHEMA trading, market TO trade_dashboard;
+GRANT USAGE ON SCHEMA trading TO trade_dashboard;
+GRANT SELECT ON ALL TABLES IN SCHEMA trading TO trade_dashboard;
 
 -- Tables the engine adds later (new migrations) are readable too.
-ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA trading, market GRANT SELECT ON TABLES TO trade_dashboard;
+ALTER DEFAULT PRIVILEGES FOR ROLE :"owner" IN SCHEMA trading GRANT SELECT ON TABLES TO trade_dashboard;
