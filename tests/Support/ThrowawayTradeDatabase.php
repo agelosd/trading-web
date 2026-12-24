@@ -66,6 +66,14 @@ trait ThrowawayTradeDatabase
             SQL);
     }
 
+    /**
+     * Adds the tables of the weekly program, which come from another repo than the engine's.
+     */
+    protected function createStrategyTables(): void
+    {
+        DB::connection('trade')->unprepared((string) file_get_contents(__DIR__.'/strategy-tables.sql'));
+    }
+
     protected function dropThrowawayTradeDatabase(): void
     {
         if ($this->throwawayDatabase === null) {

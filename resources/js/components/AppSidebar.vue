@@ -6,6 +6,7 @@ import {
     History,
     LayoutGrid,
     ListOrdered,
+    TrendingUp,
     Wallet,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -21,11 +22,19 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, history, instances, orders, positions } from '@/routes';
+import {
+    dashboard,
+    history,
+    instances,
+    orders,
+    positions,
+    strategy,
+} from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Overview', href: dashboard(), icon: LayoutGrid },
+    { title: 'Strategy', href: strategy(), icon: TrendingUp },
     { title: 'Instances', href: instances(), icon: Bot },
     { title: 'Positions', href: positions(), icon: Wallet },
     { title: 'Orders', href: orders(), icon: ListOrdered },
