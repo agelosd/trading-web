@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, usePoll } from '@inertiajs/vue3';
 import DatabaseAlert from '@/components/history/DatabaseAlert.vue';
+import ProtectionNotes from '@/components/protection/ProtectionNotes.vue';
 import MondaysCard from '@/components/strategy/MondaysCard.vue';
 import ResultCard from '@/components/strategy/ResultCard.vue';
 import StateCard from '@/components/strategy/StateCard.vue';
@@ -9,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { clock } from '@/lib/format';
 import { strategy as strategyRoute } from '@/routes';
 import type { HistoryReading } from '@/types/history';
+import type { ProtectionNotes as Notes } from '@/types/protection';
 import type { Strategy } from '@/types/strategy';
 
 defineOptions({
@@ -18,10 +20,13 @@ defineOptions({
 });
 
 // Without data (null) the weekly program has not created its tables yet.
-defineProps<{ strategy: HistoryReading<Strategy | null> }>();
+defineProps<{
+    strategy: HistoryReading<Strategy | null>;
+    notes: HistoryReading<Notes>;
+}>();
 
 // The weekly program gives a sign every minute. This page only reads.
-usePoll(30000, { only: ['strategy'] });
+usePoll(30000, { only: ['strategy', 'notes'] });
 </script>
 
 <template>
@@ -39,6 +44,7 @@ usePoll(30000, { only: ['strategy'] });
             </span>
         </div>
 
+        <ProtectionNotes v-if="strategy.readable" :notes="notes" />
         <DatabaseAlert v-if="!strategy.readable" :error="strategy.error" />
         <Alert v-else-if="!strategy.data">
             <AlertTitle>There is nothing to show yet</AlertTitle>

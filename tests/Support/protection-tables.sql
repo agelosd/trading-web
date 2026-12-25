@@ -1,0 +1,22 @@
+-- The tables of the engine that the page "Protection" reads, with only the columns that it reads. The engine creates the real
+-- ones (repo trade, db/migrations).
+CREATE TABLE trading.accounts (
+    instance_id text PRIMARY KEY, money double precision NOT NULL, opened_at timestamptz NOT NULL, valued_at timestamptz,
+    last_values double precision[] NOT NULL DEFAULT '{}', highest double precision NOT NULL, highest_at timestamptz NOT NULL
+);
+CREATE TABLE trading.limits (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, instance_id text REFERENCES trading.accounts, name text NOT NULL,
+    changed_at timestamptz NOT NULL, before double precision, value double precision NOT NULL
+);
+CREATE TABLE trading.stops (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, instance_id text NOT NULL REFERENCES trading.accounts, stopped_at timestamptz NOT NULL,
+    value double precision NOT NULL, highest double precision NOT NULL, largest_fall double precision NOT NULL, went_on_at timestamptz
+);
+CREATE TABLE trading.kill_switch (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, changed_at timestamptz NOT NULL, engaged boolean NOT NULL, reason text NOT NULL
+);
+CREATE TABLE trading.orders (
+    client_order_id text PRIMARY KEY, instance_id text NOT NULL, symbol text NOT NULL, updated_at timestamptz NOT NULL,
+    reason text NOT NULL DEFAULT '', turn smallint, exchange text, limit_reached boolean NOT NULL DEFAULT false
+);
+ALTER TABLE trading.fills ADD COLUMN exchange text, ADD COLUMN contract text, ADD COLUMN contracts double precision;

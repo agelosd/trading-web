@@ -8,6 +8,7 @@ import {
     stopFeed,
 } from '@/actions/App/Http/Controllers/ControlController';
 import ConfirmAction from '@/components/engine/ConfirmAction.vue';
+import ProtectionNotes from '@/components/protection/ProtectionNotes.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,8 @@ import type {
     LatestPrice,
     PaperAccount,
 } from '@/types/engine';
+import type { HistoryReading } from '@/types/history';
+import type { ProtectionNotes as Notes } from '@/types/protection';
 
 defineOptions({
     layout: {
@@ -40,6 +43,7 @@ defineOptions({
 
 const props = defineProps<{
     overview: EngineOverview;
+    notes: HistoryReading<Notes>;
     prices: EngineReading<LatestPrice[]>;
     // Loaded right after the page is shown, then only on request (each read asks Alpaca).
     account?: EngineReading<PaperAccount>;
@@ -75,6 +79,7 @@ const accountRows = computed(() => {
 // and for the latest prices every 2 seconds, so the feed can be seen moving.
 usePoll(5000, { only: ['overview'] });
 usePoll(2000, { only: ['prices'] });
+usePoll(30000, { only: ['notes'] });
 
 // How long ago each trade happened, as seen when the prices were read.
 function ago(timeMs: number | null): string {
@@ -124,6 +129,10 @@ function money(value: number | null): string {
             </span>
         </div>
 
+        <ProtectionNotes
+            :notes="notes"
+            :with-kill-switch="!overview.reachable"
+        />
         <Alert v-if="!overview.reachable" variant="destructive">
             <AlertTitle>The engine is not reachable</AlertTitle>
             <AlertDescription>{{ overview.error }}</AlertDescription>

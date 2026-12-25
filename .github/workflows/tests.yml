@@ -12,7 +12,7 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    # The app's own database is in-memory SQLite here. The PostgreSQL server below only serves the tests of History and Strategy,
+    # The app's own database is in-memory SQLite here. The PostgreSQL server below only serves the tests of History, Strategy and Protection,
     # which create and drop throwaway databases on it (tests/Support/ThrowawayTradeDatabase.php).
     env:
       DB_CONNECTION: sqlite

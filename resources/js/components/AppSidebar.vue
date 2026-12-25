@@ -6,6 +6,7 @@ import {
     History,
     LayoutGrid,
     ListOrdered,
+    ShieldCheck,
     TrendingUp,
     Wallet,
 } from '@lucide/vue';
@@ -28,6 +29,7 @@ import {
     instances,
     orders,
     positions,
+    protection,
     strategy,
 } from '@/routes';
 import type { NavItem } from '@/types';
@@ -35,6 +37,7 @@ import type { NavItem } from '@/types';
 const mainNavItems: NavItem[] = [
     { title: 'Overview', href: dashboard(), icon: LayoutGrid },
     { title: 'Strategy', href: strategy(), icon: TrendingUp },
+    { title: 'Protection', href: protection(), icon: ShieldCheck },
     { title: 'Instances', href: instances(), icon: Bot },
     { title: 'Positions', href: positions(), icon: Wallet },
     { title: 'Orders', href: orders(), icon: ListOrdered },

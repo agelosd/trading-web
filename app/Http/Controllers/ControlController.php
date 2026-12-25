@@ -63,6 +63,37 @@ class ControlController extends Controller
         });
     }
 
+    /**
+     * A limit of one version of the weekly strategy, or, without a version, of all versions together. Which numbers are allowed
+     * the engine decides.
+     */
+    public function changeLimit(Request $request): RedirectResponse
+    {
+        $change = $request->validate([
+            'version' => ['nullable', 'string', 'max:100'],
+            'limit' => ['required', 'string', 'max:100'],
+            'value' => ['required', 'numeric'],
+        ]);
+        $version = $change['version'] ?? null;
+        $path = $version === null ? '/protection/limits' : '/strategies/'.rawurlencode($version).'/limits';
+        $what = "set the limit {$change['limit']} of ".($version ?? 'all versions together')." to {$change['value']}";
+
+        return $this->send($request, $what, function () use ($path, $change) {
+            $this->engine->post($path, [$change['limit'] => (float) $change['value']]);
+
+            return ['success', 'Saved. The new number counts from now on.'];
+        });
+    }
+
+    public function goOn(Request $request, string $version): RedirectResponse
+    {
+        return $this->send($request, "let {$version} go on", function () use ($version) {
+            $this->engine->post('/strategies/'.rawurlencode($version).'/go-on');
+
+            return ['success', "{$version} goes on: it trades its next wish list."];
+        });
+    }
+
     public function startInstance(Request $request, string $id): RedirectResponse
     {
         return $this->send($request, "start instance {$id}", function () use ($id) {

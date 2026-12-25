@@ -137,6 +137,52 @@ class EngineReader
     }
 
     /**
+     * The limits of the weekly strategy that may be changed, and which numbers are allowed: those for all versions together,
+     * and those of every version the engine runs.
+     *
+     * @return array{kill_switch: array{engaged: bool, reason: string}, limits: array<string, array<string, mixed>>, versions: array<string, array<string, array<string, mixed>>>}
+     *
+     * @throws EngineUnavailable also when the engine is older than GET /protection (2026-12-25)
+     */
+    public function protection(): array
+    {
+        try {
+            $answer = $this->engine->get('/protection');
+        } catch (EngineNotFound) {
+            throw new EngineUnavailable('This engine has no protection yet: start it again from a new build.');
+        }
+
+        $versions = [];
+        foreach (self::rows(data_get($answer, 'versions')) as $version) {
+            $versions[(string) data_get($version, 'name')] = self::limits(data_get($version, 'limits'));
+        }
+
+        return [
+            'kill_switch' => ['engaged' => (bool) data_get($answer, 'kill_switch.engaged', false), 'reason' => (string) data_get($answer, 'kill_switch.reason', '')],
+            'limits' => self::limits(data_get($answer, 'limits')),
+            'versions' => $versions,
+        ];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private static function limits(mixed $limits): array
+    {
+        $rules = [];
+        foreach (is_array($limits) ? array_filter($limits, 'is_array') : [] as $name => $rule) {
+            $rules[(string) $name] = [
+                'standard' => data_get($rule, 'standard'),
+                'smallest' => data_get($rule, 'smallest'),
+                'largest' => data_get($rule, 'largest'),
+                'whole' => (bool) data_get($rule, 'whole', false),
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
      * @param  array<mixed>  $instance
      * @return array<string, mixed>
      */

@@ -74,6 +74,14 @@ trait ThrowawayTradeDatabase
         DB::connection('trade')->unprepared((string) file_get_contents(__DIR__.'/strategy-tables.sql'));
     }
 
+    /**
+     * Adds the engine's tables of the weekly strategy and its protection.
+     */
+    protected function createProtectionTables(): void
+    {
+        DB::connection('trade')->unprepared((string) file_get_contents(__DIR__.'/protection-tables.sql'));
+    }
+
     protected function dropThrowawayTradeDatabase(): void
     {
         if ($this->throwawayDatabase === null) {
