@@ -110,6 +110,7 @@ class ProtectionPageTest extends TestCase
                 'highest' => 105_000,
                 'highest_at' => '2027-01-08T12:19:00.000000Z',
                 'limits' => ['largest_fall' => 0.2],
+                'last_list' => null,
                 'stop' => null,
                 'open_positions' => 0,
             ]])
@@ -153,6 +154,26 @@ class ProtectionPageTest extends TestCase
                 ['at' => '2027-01-12T09:00:00.000000Z', 'what' => 'limit', 'version' => null, 'limit' => 'most_orders_a_minute', 'before' => 150, 'after' => 300, 'reason' => null],
                 ['at' => '2027-01-12T08:00:00.000000Z', 'what' => 'limit', 'version' => 'version-1', 'limit' => 'list_most_in_one_coin', 'before' => 0.05, 'after' => 0.07, 'reason' => null],
             ])
+        );
+    }
+
+    public function test_the_newest_wish_list_of_each_version()
+    {
+        $this->createProtectionTables();
+        $this->saveAccount('version-1');
+        $this->saveAccount('version-2');
+        $this->saveAccount('version-3');
+        $this->saveAccount('version-4');
+        $this->saveList('version-1', '2027-01-04', ['AAA' => 0.75, 'BBB' => 0.125, 'CCC' => 0.125, 'DDD' => 0.5]);
+        $this->saveList('version-1', '2027-01-11', ['AAA' => 0.25, 'BBB' => -0.5, 'CCC' => 0]);
+        $this->saveList('version-2', '2027-01-04', ['AAA' => 0.0625]);
+        $this->saveList('version-3', '2027-01-11', ['AAA' => 1]);
+
+        $this->get(route('protection'))->assertInertia(fn (Assert $page) => $page
+            ->where('protection.data.versions.0.last_list', ['monday' => '2027-01-11', 'values' => ['list_most_in_one_coin' => 0.5, 'list_most_together' => 0.75, 'list_fewest_coins' => 2]])
+            ->where('protection.data.versions.1.last_list', ['monday' => '2027-01-04', 'values' => ['list_most_in_one_coin' => 0.0625, 'list_most_together' => 0.0625, 'list_fewest_coins' => 1]])
+            ->where('protection.data.versions.2.last_list', ['monday' => '2027-01-11', 'values' => ['list_most_in_one_coin' => 1, 'list_most_together' => 1, 'list_fewest_coins' => 1]])
+            ->where('protection.data.versions.3.last_list', null)
         );
     }
 
@@ -315,6 +336,17 @@ class ProtectionPageTest extends TestCase
     private function saveLimit(?string $version, string $name, float $value, ?float $before = null, string $at = '2027-01-02 18:00+00'): void
     {
         DB::connection('trade')->table('trading.limits')->insert(['instance_id' => $version, 'name' => $name, 'changed_at' => $at, 'before' => $before, 'value' => $value]);
+    }
+
+    /**
+     * @param  array<string, float|int>  $parts  coin => part of the money
+     */
+    private function saveList(string $version, string $monday, array $parts): void
+    {
+        DB::connection('trade')->table('trading.wish_lists')->insert(['instance_id' => $version, 'monday' => $monday]);
+        foreach ($parts as $coin => $part) {
+            DB::connection('trade')->table('trading.wishes')->insert(['instance_id' => $version, 'monday' => $monday, 'coin' => $coin, 'part' => $part]);
+        }
     }
 
     private function saveStop(string $version, string $at, int $value, int $highest, int $fall, ?string $wentOnAt = null): void

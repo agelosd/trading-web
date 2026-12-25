@@ -17,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { euro } from '@/lib/format';
+import { calendarDay, euro } from '@/lib/format';
 import {
     allowed,
     limitText,
@@ -26,8 +26,9 @@ import {
     typedFrom,
     valueFrom,
     wordsOf,
+    wrongWith,
 } from '@/lib/protection';
-import type { LimitRule, LimitValues } from '@/types/protection';
+import type { LimitRule, LimitValues, WishListFacts } from '@/types/protection';
 
 // The button "Change" of one limit. It shows the old and the new number, before anything is saved.
 const props = defineProps<{
@@ -39,6 +40,8 @@ const props = defineProps<{
     money: number;
     // Euros below its highest value, for the limit that stops a version.
     fallen?: number;
+    // For the limits of wish lists: the last one that was accepted.
+    lastList?: WishListFacts | null;
 }>();
 
 const open = ref(false);
@@ -90,6 +93,12 @@ const stopsNow = computed(
         wanted.value.value !== null &&
         props.fallen !== undefined &&
         props.fallen >= wanted.value.value * props.money,
+);
+
+const wrong = computed(() =>
+    props.lastList && wanted.value.value !== null
+        ? wrongWith(props.lastList, props.name, wanted.value.value)
+        : '',
 );
 
 function save(): void {
@@ -185,6 +194,16 @@ function save(): void {
                     {{ version }} is already {{ euro(fallen) }} below its
                     highest value. With this number it is stopped at the next
                     check, and all its positions are closed.
+                </p>
+                <p
+                    v-if="wrong"
+                    class="rounded-lg border border-amber-500/60 bg-amber-500/10 px-3 py-2 text-sm"
+                >
+                    The last wish list, of Monday
+                    {{ calendarDay(lastList?.monday) }}, {{ wrong }}. With this
+                    number it would have been refused as a whole. The next one
+                    may be too: then nothing new is traded in that week, and the
+                    old positions stay.
                 </p>
 
                 <DialogFooter class="gap-2">

@@ -15,6 +15,11 @@ CREATE TABLE trading.stops (
 CREATE TABLE trading.kill_switch (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, changed_at timestamptz NOT NULL, engaged boolean NOT NULL, reason text NOT NULL
 );
+CREATE TABLE trading.wish_lists (instance_id text NOT NULL REFERENCES trading.accounts, monday date NOT NULL, PRIMARY KEY (instance_id, monday));
+CREATE TABLE trading.wishes (
+    instance_id text NOT NULL, monday date NOT NULL, coin text NOT NULL, part double precision NOT NULL,
+    PRIMARY KEY (instance_id, monday, coin), FOREIGN KEY (instance_id, monday) REFERENCES trading.wish_lists
+);
 CREATE TABLE trading.orders (
     client_order_id text PRIMARY KEY, instance_id text NOT NULL, symbol text NOT NULL, updated_at timestamptz NOT NULL,
     reason text NOT NULL DEFAULT '', turn smallint, exchange text, limit_reached boolean NOT NULL DEFAULT false

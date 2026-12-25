@@ -13,6 +13,9 @@ export type LimitRule = {
 
 export type LimitRules = Record<string, LimitRule>;
 
+// The newest wish list that the engine has accepted. Its numbers have the names of the limits with which they are compared.
+export type WishListFacts = { monday: string; values: LimitValues };
+
 // All amounts are in euros. The value is the one by which the engine decides: the middle one of the last three.
 export type ProtectedVersion = {
     name: string;
@@ -21,6 +24,7 @@ export type ProtectedVersion = {
     highest: number;
     highest_at: string;
     limits: LimitValues;
+    last_list: WishListFacts | null;
     stop: {
         at: string;
         value: number;

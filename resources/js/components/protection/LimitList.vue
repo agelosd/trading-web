@@ -2,7 +2,11 @@
 import { computed } from 'vue';
 import ChangeLimit from '@/components/protection/ChangeLimit.vue';
 import { LIMITS, limitText, wordsOf } from '@/lib/protection';
-import type { LimitRules, LimitValues } from '@/types/protection';
+import type {
+    LimitRules,
+    LimitValues,
+    WishListFacts,
+} from '@/types/protection';
 
 // The limits of one version, or those of all versions together, each with its button. Without rules the engine is off (or it
 // does not know this version), and nothing can be changed.
@@ -12,6 +16,7 @@ const props = defineProps<{
     rules?: LimitRules;
     money: number;
     fallen?: number;
+    lastList?: WishListFacts | null;
 }>();
 
 const groups = computed(() => {
@@ -66,6 +71,7 @@ const groups = computed(() => {
                         :rule="rules[name]"
                         :money="money"
                         :fallen="fallen"
+                        :last-list="lastList"
                     />
                 </div>
             </li>

@@ -1,5 +1,5 @@
 import { count, decimal, euro } from '@/lib/format';
-import type { LimitRule, LimitValues } from '@/types/protection';
+import type { LimitRule, LimitValues, WishListFacts } from '@/types/protection';
 
 // How a limit is shown and typed: as percent of the money at the beginning, in euros, or as a number of things.
 type Unit = 'percent' | 'euro' | 'coins' | 'orders';
@@ -14,7 +14,7 @@ type Words = {
 };
 
 const NEXT_LIST =
-    'It counts from the next wish list on. A list that is accepted already stays accepted.';
+    'It counts from the next wish list on. The strategy does not know this number and makes its lists as before.';
 const NEXT_ORDER =
     'It counts from the next order on, also in the middle of a trading hour. It does not make bets smaller that are there already.';
 
@@ -23,7 +23,7 @@ export const LIMITS: Record<string, Words> = {
     list_most_in_one_coin: {
         group: 'What a wish list may want',
         title: 'Money in one coin',
-        help: 'A list that wants more must be a mistake, so it is refused.',
+        help: 'A list that wants more is refused as a whole. It does not make the bets smaller.',
         counts: NEXT_LIST,
         unit: 'percent',
         before: 'at most',
@@ -31,7 +31,7 @@ export const LIMITS: Record<string, Words> = {
     list_most_together: {
         group: 'What a wish list may want',
         title: 'Money in all coins together',
-        help: 'Bets on a rise and on a fall are added up.',
+        help: 'Bets on a rise and on a fall are added up. A list that wants more is refused as a whole.',
         counts: NEXT_LIST,
         unit: 'percent',
         before: 'at most',
@@ -39,7 +39,7 @@ export const LIMITS: Record<string, Words> = {
     list_fewest_coins: {
         group: 'What a wish list may want',
         title: 'Coins that get money',
-        help: 'A list with fewer coins is refused.',
+        help: 'A list with fewer coins is refused as a whole.',
         counts: NEXT_LIST,
         unit: 'coins',
         before: 'at least',
@@ -141,6 +141,32 @@ export function limitText(name: string, value: number, money?: number): string {
             return euro(value * (money ?? 0));
         default:
             return count(value);
+    }
+}
+
+// The engine forgives so much, as a part of the money: 0.05000000001 is still 5 % (WishRules).
+const ROUNDING = 1e-6;
+
+// What was wrong with a wish list if this number had been the limit, for example "had 5 % in its largest bet". Empty: nothing.
+export function wrongWith(
+    list: WishListFacts,
+    name: string,
+    value: number,
+): string {
+    const found = list.values[name];
+    switch (name) {
+        case 'list_most_in_one_coin':
+            return found > value + ROUNDING
+                ? `had ${limitText(name, found)} in its largest bet`
+                : '';
+        case 'list_most_together':
+            return found > value + ROUNDING
+                ? `had ${limitText(name, found)} in all coins together`
+                : '';
+        case 'list_fewest_coins':
+            return found < value ? `gave money to ${count(found)} coins` : '';
+        default:
+            return '';
     }
 }
 

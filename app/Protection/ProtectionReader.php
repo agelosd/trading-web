@@ -15,7 +15,8 @@ use Illuminate\Database\ConnectionInterface;
  * The engine counts in dollars. Here everything is in euros: the money with which a version begins is MONEY euros.
  *
  * @phpstan-type Stop array{at: CarbonImmutable, value: float, highest: float, largest_fall: float}
- * @phpstan-type Version array{name: string, valued_at: CarbonImmutable|null, value: float, highest: float, highest_at: CarbonImmutable, limits: array<string, float>, stop: Stop|null, open_positions: int}
+ * @phpstan-type WishList array{monday: string, values: array<string, float|int>}
+ * @phpstan-type Version array{name: string, valued_at: CarbonImmutable|null, value: float, highest: float, highest_at: CarbonImmutable, limits: array<string, float>, last_list: WishList|null, stop: Stop|null, open_positions: int}
  * @phpstan-type Change array{at: CarbonImmutable, what: string, version: string|null, limit: string|null, before: float|null, after: float|null, reason: string|null}
  */
 class ProtectionReader
@@ -135,9 +136,22 @@ class ProtectionReader
             'highest' => $euros($row['highest']),
             'highest_at' => CarbonImmutable::parse((string) $row['highest_at']),
             'limits' => $limits[$name] ?? [],
+            'last_list' => $this->lastList($name),
             'stop' => $stop === null ? null : ['at' => CarbonImmutable::parse((string) $stop['stopped_at']), 'value' => $euros($stop['value']), 'highest' => $euros($stop['highest']), 'largest_fall' => $euros($stop['largest_fall'])],
             'open_positions' => (int) $open,
         ];
+    }
+
+    /**
+     * The newest wish list that the engine has accepted. Its numbers have the names of the limits with which they are compared.
+     *
+     * @return WishList|null
+     */
+    private function lastList(string $name): ?array
+    {
+        $row = $this->select('SELECT monday, max(abs(part)) AS largest, sum(abs(part)) AS together, count(*) FILTER (WHERE part <> 0) AS coins FROM trading.wishes WHERE instance_id = ? AND monday = (SELECT max(monday) FROM trading.wish_lists WHERE instance_id = ?) GROUP BY monday', [$name, $name])[0] ?? null;
+
+        return $row === null ? null : ['monday' => (string) $row['monday'], 'values' => ['list_most_in_one_coin' => (float) $row['largest'], 'list_most_together' => (float) $row['together'], 'list_fewest_coins' => (int) $row['coins']]];
     }
 
     /**

@@ -165,6 +165,7 @@ const closing = computed(() => {
                 :rules="rules"
                 :money="money"
                 :fallen="version.stop ? undefined : fallen"
+                :last-list="version.last_list"
             />
         </CardContent>
     </Card>

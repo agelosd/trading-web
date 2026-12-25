@@ -8,6 +8,7 @@ import {
     typedFrom,
     valueFrom,
     wordsOf,
+    wrongWith,
 } from '@/lib/protection';
 
 const MONEY = 100_000;
@@ -165,6 +166,34 @@ test('the history says where a limit belongs', () => {
         'version-1, when it is stopped',
     );
     expect(placeOf('most_orders_a_minute', null)).toBe('All versions together');
+});
+
+describe('what was wrong with a wish list if a number had been the limit', () => {
+    const list = {
+        monday: '2027-01-04',
+        values: {
+            list_most_in_one_coin: 0.05000000001,
+            list_most_together: 1.234,
+            list_fewest_coins: 130,
+        },
+    };
+
+    test.each([
+        ['list_most_in_one_coin', 0.045, 'had 5 % in its largest bet'],
+        ['list_most_in_one_coin', 0.0499, 'had 5 % in its largest bet'],
+        ['list_most_in_one_coin', 0.05, ''],
+        ['list_most_in_one_coin', 0.06, ''],
+        ['list_most_together', 1.2, 'had 123.4 % in all coins together'],
+        ['list_most_together', 1.2339995, ''],
+        ['list_most_together', 1.24, ''],
+        ['list_fewest_coins', 131, 'gave money to 130 coins'],
+        ['list_fewest_coins', 130, ''],
+        ['list_fewest_coins', 50, ''],
+        ['order_most_in_one_coin', 0.01, ''],
+        ['largest_fall', 0.05, ''],
+    ])('%s at %d', (name, value, wrong) => {
+        expect(wrongWith(list, name, value)).toBe(wrong);
+    });
 });
 
 describe('an order may never be allowed less than a list', () => {
