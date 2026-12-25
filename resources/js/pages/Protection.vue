@@ -4,11 +4,10 @@ import { computed } from 'vue';
 import DatabaseAlert from '@/components/history/DatabaseAlert.vue';
 import HistoryCard from '@/components/protection/HistoryCard.vue';
 import KillSwitchCard from '@/components/protection/KillSwitchCard.vue';
-import LimitList from '@/components/protection/LimitList.vue';
+import LimitsCard from '@/components/protection/LimitsCard.vue';
 import RefusedCard from '@/components/protection/RefusedCard.vue';
 import VersionCard from '@/components/protection/VersionCard.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { clock } from '@/lib/format';
 import { protection as protectionRoute } from '@/routes';
 import type { EngineReading } from '@/types/engine';
@@ -94,21 +93,7 @@ const killSwitch = computed(() => {
                 </AlertDescription>
             </Alert>
 
-            <Card class="gap-4">
-                <CardHeader class="px-4 sm:px-6">
-                    <CardTitle class="text-base">
-                        All versions together
-                    </CardTitle>
-                </CardHeader>
-                <CardContent class="px-4 text-sm sm:px-6">
-                    <LimitList
-                        :version="null"
-                        :values="protection.data.limits"
-                        :rules="engine.data?.limits"
-                        :money="protection.data.money"
-                    />
-                </CardContent>
-            </Card>
+            <LimitsCard :protection="protection.data" :engine="engine.data" />
 
             <RefusedCard :refused="protection.data.refused" />
             <HistoryCard

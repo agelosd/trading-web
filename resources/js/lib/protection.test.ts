@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vite-plus/test';
 import {
     allowed,
+    changedIn,
     LIMITS,
     limitText,
+    namesOf,
     numberFrom,
     placeOf,
     typedFrom,
@@ -167,6 +169,61 @@ test('the history says where a limit belongs', () => {
     );
     expect(placeOf('most_orders_a_minute', null)).toBe('All versions together');
 });
+
+test('the limits are in the order of the page, and unknown ones are last', () => {
+    expect(
+        namesOf({
+            something_new: 1,
+            largest_fall: 0.2,
+            order_most_in_one_coin: 0.1,
+            list_most_in_one_coin: 0.05,
+        }),
+    ).toEqual([
+        'list_most_in_one_coin',
+        'order_most_in_one_coin',
+        'largest_fall',
+        'something_new',
+    ]);
+});
+
+test('only what somebody has changed counts as changed', () => {
+    const standards = {
+        largest_fall: 0.2,
+        list_most_in_one_coin: 0.05,
+        list_most_together: 2,
+    };
+
+    expect(changedIn(standards, standards)).toEqual([]);
+    expect(
+        changedIn(
+            {
+                largest_fall: 0.15,
+                list_most_in_one_coin: 0.05,
+                list_most_together: 2.5,
+            },
+            standards,
+        ),
+    ).toEqual(['list_most_together', 'largest_fall']);
+});
+
+test.each(Object.keys(RULES))(
+    'typing the number of the engine again takes the change back: %s',
+    (name) => {
+        const standards: Record<string, number> = {
+            list_most_in_one_coin: 0.05,
+            list_most_together: 2,
+            list_fewest_coins: 50,
+            order_most_in_one_coin: 0.1,
+            order_most_together: 3,
+            largest_fall: 0.2,
+            most_orders_a_minute: 150,
+        };
+        const typed = String(typedFrom(name, standards[name], MONEY));
+        const value = valueFrom(name, numberFrom(name, typed) ?? 0, MONEY);
+
+        expect(changedIn({ [name]: value }, standards)).toEqual([]);
+    },
+);
 
 describe('what was wrong with a wish list if a number had been the limit', () => {
     const list = {

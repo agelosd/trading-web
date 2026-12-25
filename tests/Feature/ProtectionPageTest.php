@@ -88,6 +88,7 @@ class ProtectionPageTest extends TestCase
                 'money' => 100_000,
                 'kill_switch' => ['engaged' => false, 'reason' => '', 'since' => null],
                 'limits' => [],
+                'standards' => [],
                 'versions' => [],
                 'refused' => ['since' => '2027-01-11T00:00:00.000000Z', 'count' => 0, 'orders' => []],
                 'history' => [],
@@ -110,6 +111,7 @@ class ProtectionPageTest extends TestCase
                 'highest' => 105_000,
                 'highest_at' => '2027-01-08T12:19:00.000000Z',
                 'limits' => ['largest_fall' => 0.2],
+                'standards' => ['largest_fall' => 0.2],
                 'last_list' => null,
                 'stop' => null,
                 'open_positions' => 0,
@@ -140,15 +142,18 @@ class ProtectionPageTest extends TestCase
         $this->saveLimit(null, 'most_orders_a_minute', 150);
         $this->saveLimit('version-1', 'list_most_in_one_coin', 0.05);
         $this->saveLimit('version-1', 'largest_fall', 0.2);
-        $this->saveLimit('version-2', 'largest_fall', 0.2);
+        $this->saveLimit('version-2', 'largest_fall', 0.3);
         $this->saveLimit('version-1', 'list_most_in_one_coin', 0.07, before: 0.05, at: '2027-01-12 08:00+00');
         $this->saveLimit(null, 'most_orders_a_minute', 300, before: 150, at: '2027-01-12 09:00+00');
         $this->saveLimit('version-1', 'list_most_in_one_coin', 0.06, before: 0.07, at: '2027-01-13 07:00+00');
 
         $this->get(route('protection'))->assertInertia(fn (Assert $page) => $page
             ->where('protection.data.limits', ['most_orders_a_minute' => 300])
+            ->where('protection.data.standards', ['most_orders_a_minute' => 150])
             ->where('protection.data.versions.0.limits', ['largest_fall' => 0.2, 'list_most_in_one_coin' => 0.06])
-            ->where('protection.data.versions.1.limits', ['largest_fall' => 0.2])
+            ->where('protection.data.versions.0.standards', ['largest_fall' => 0.2, 'list_most_in_one_coin' => 0.05])
+            ->where('protection.data.versions.1.limits', ['largest_fall' => 0.3])
+            ->where('protection.data.versions.1.standards', ['largest_fall' => 0.3])
             ->where('protection.data.history', [
                 ['at' => '2027-01-13T07:00:00.000000Z', 'what' => 'limit', 'version' => 'version-1', 'limit' => 'list_most_in_one_coin', 'before' => 0.07, 'after' => 0.06, 'reason' => null],
                 ['at' => '2027-01-12T09:00:00.000000Z', 'what' => 'limit', 'version' => null, 'limit' => 'most_orders_a_minute', 'before' => 150, 'after' => 300, 'reason' => null],

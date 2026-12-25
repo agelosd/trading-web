@@ -36,6 +36,8 @@ const props = defineProps<{
     version: string | null;
     name: string;
     values: LimitValues;
+    // The number that the engine has set by itself.
+    standard: number;
     rule: LimitRule;
     money: number;
     // Euros below its highest value, for the limit that stops a version.
@@ -169,6 +171,15 @@ function save(): void {
                         </span>
                     </div>
                     <InputError :message="error ?? wanted.problem" />
+                    <button
+                        v-if="wanted.value !== standard"
+                        type="button"
+                        class="justify-self-start text-sm underline underline-offset-4"
+                        @click="typed = typedFrom(name, standard, money)"
+                    >
+                        Back to the engine's own number,
+                        {{ limitText(name, standard, money) }}
+                    </button>
                 </div>
 
                 <p class="text-sm">

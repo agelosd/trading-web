@@ -2,14 +2,13 @@
 import { computed } from 'vue';
 import { goOn } from '@/actions/App/Http/Controllers/ControlController';
 import ConfirmAction from '@/components/engine/ConfirmAction.vue';
-import LimitList from '@/components/protection/LimitList.vue';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { euro, moment } from '@/lib/format';
 import type { LimitRules, ProtectedVersion } from '@/types/protection';
 
-// One version of the strategy: how far it is away from being stopped, or that it is stopped, and its limits. Without rules
-// the engine is off or does not run this version.
+// One version of the strategy: how far it is away from being stopped, or that it is stopped. Without rules the engine is off or
+// does not run this version.
 const props = defineProps<{
     version: ProtectedVersion;
     rules?: LimitRules;
@@ -158,15 +157,6 @@ const closing = computed(() => {
                     price does nothing.
                 </p>
             </div>
-
-            <LimitList
-                :version="version.name"
-                :values="version.limits"
-                :rules="rules"
-                :money="money"
-                :fallen="version.stop ? undefined : fallen"
-                :last-list="version.last_list"
-            />
         </CardContent>
     </Card>
 </template>

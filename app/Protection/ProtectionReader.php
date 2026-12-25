@@ -15,8 +15,9 @@ use Illuminate\Database\ConnectionInterface;
  * The engine counts in dollars. Here everything is in euros: the money with which a version begins is MONEY euros.
  *
  * @phpstan-type Stop array{at: CarbonImmutable, value: float, highest: float, largest_fall: float}
+ * @phpstan-type Limits array{limits: array<string, float>, standards: array<string, float>}
  * @phpstan-type WishList array{monday: string, values: array<string, float|int>}
- * @phpstan-type Version array{name: string, valued_at: CarbonImmutable|null, value: float, highest: float, highest_at: CarbonImmutable, limits: array<string, float>, last_list: WishList|null, stop: Stop|null, open_positions: int}
+ * @phpstan-type Version array{name: string, valued_at: CarbonImmutable|null, value: float, highest: float, highest_at: CarbonImmutable, limits: array<string, float>, standards: array<string, float>, last_list: WishList|null, stop: Stop|null, open_positions: int}
  * @phpstan-type Change array{at: CarbonImmutable, what: string, version: string|null, limit: string|null, before: float|null, after: float|null, reason: string|null}
  */
 class ProtectionReader
@@ -54,7 +55,7 @@ class ProtectionReader
             'checked_at' => $now,
             'money' => self::MONEY,
             'kill_switch' => $this->killSwitch(),
-            'limits' => $limits[''] ?? [],
+            ...$limits[''],
             'versions' => array_map(fn (array $row) => $this->version($row, $limits), $this->select('SELECT instance_id, money, valued_at, array_to_json(last_values) AS last, highest, highest_at FROM trading.accounts ORDER BY opened_at, instance_id')),
             'refused' => $this->refused($now),
             'history' => $this->history(),
@@ -96,15 +97,19 @@ class ProtectionReader
     }
 
     /**
-     * The newest value of every limit: version => name => value. The limits for all versions together are under "".
+     * The newest value of every limit, and as "standards" the one that the engine has set by itself: that is always the first. The
+     * limits for all versions together are under "".
      *
-     * @return array<string, array<string, float>>
+     * @return array<string, Limits>
      */
     private function limits(): array
     {
-        $limits = [];
-        foreach ($this->select('SELECT DISTINCT ON (instance_id, name) instance_id, name, value FROM trading.limits ORDER BY instance_id, name, id DESC') as $row) {
-            $limits[(string) $row['instance_id']][(string) $row['name']] = (float) $row['value'];
+        $limits = ['' => ['limits' => [], 'standards' => []]];
+        foreach ($this->select('SELECT DISTINCT ON (instance_id, name) instance_id, name, value, first_value(value) OVER (PARTITION BY instance_id, name ORDER BY id) AS standard FROM trading.limits ORDER BY instance_id, name, id DESC') as $row) {
+            $version = (string) $row['instance_id'];
+            $limits[$version] ??= ['limits' => [], 'standards' => []];
+            $limits[$version]['limits'][(string) $row['name']] = (float) $row['value'];
+            $limits[$version]['standards'][(string) $row['name']] = (float) $row['standard'];
         }
 
         return $limits;
@@ -115,7 +120,7 @@ class ProtectionReader
      * the beginning takes the place of the missing ones.
      *
      * @param  array<string, mixed>  $row
-     * @param  array<string, array<string, float>>  $limits
+     * @param  array<string, Limits>  $limits
      * @return Version
      */
     private function version(array $row, array $limits): array
@@ -135,7 +140,7 @@ class ProtectionReader
             'value' => $euros($values[intdiv(self::VALUES, 2)]),
             'highest' => $euros($row['highest']),
             'highest_at' => CarbonImmutable::parse((string) $row['highest_at']),
-            'limits' => $limits[$name] ?? [],
+            ...($limits[$name] ?? ['limits' => [], 'standards' => []]),
             'last_list' => $this->lastList($name),
             'stop' => $stop === null ? null : ['at' => CarbonImmutable::parse((string) $stop['stopped_at']), 'value' => $euros($stop['value']), 'highest' => $euros($stop['highest']), 'largest_fall' => $euros($stop['largest_fall'])],
             'open_positions' => (int) $open,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ChangeLimit from '@/components/protection/ChangeLimit.vue';
-import { LIMITS, limitText, wordsOf } from '@/lib/protection';
+import { limitText, namesOf, wordsOf } from '@/lib/protection';
 import type {
     LimitRules,
     LimitValues,
@@ -13,6 +13,8 @@ import type {
 const props = defineProps<{
     version: string | null;
     values: LimitValues;
+    // The numbers that the engine has set by itself.
+    standards: LimitValues;
     rules?: LimitRules;
     money: number;
     fallen?: number;
@@ -20,12 +22,8 @@ const props = defineProps<{
 }>();
 
 const groups = computed(() => {
-    const known = Object.keys(LIMITS);
-    const names = Object.keys(props.values).sort(
-        (a, b) => known.indexOf(a) - known.indexOf(b),
-    );
     const found = new Map<string, string[]>();
-    for (const name of names) {
+    for (const name of namesOf(props.values)) {
         const { group } = wordsOf(name);
         found.set(group, [...(found.get(group) ?? []), name]);
     }
@@ -36,12 +34,12 @@ const groups = computed(() => {
 
 <template>
     <section v-for="group in groups" :key="group.title">
-        <h3
+        <h4
             v-if="version !== null"
             class="mb-1 text-sm font-medium text-muted-foreground"
         >
             {{ group.title }}
-        </h3>
+        </h4>
         <ul class="divide-y rounded-xl border">
             <li
                 v-for="name in group.limits"
@@ -62,12 +60,27 @@ const groups = computed(() => {
                             {{ wordsOf(name).before }}
                         </span>
                         {{ limitText(name, values[name], money) }}
+                        <span
+                            class="block text-xs"
+                            :class="
+                                values[name] === standards[name]
+                                    ? 'text-muted-foreground'
+                                    : 'text-amber-700 dark:text-amber-500'
+                            "
+                        >
+                            {{
+                                values[name] === standards[name]
+                                    ? 'set by the engine'
+                                    : `changed by you, the engine: ${limitText(name, standards[name], money)}`
+                            }}
+                        </span>
                     </p>
                     <ChangeLimit
                         v-if="rules?.[name]"
                         :version="version"
                         :name="name"
                         :values="values"
+                        :standard="standards[name]"
                         :rule="rules[name]"
                         :money="money"
                         :fallen="fallen"

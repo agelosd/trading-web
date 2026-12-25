@@ -90,6 +90,23 @@ export function wordsOf(name: string): Words {
     );
 }
 
+// The names of these limits, in the order of the page.
+export function namesOf(values: LimitValues): string[] {
+    const known = Object.keys(LIMITS);
+    const place = (name: string) =>
+        known.includes(name) ? known.indexOf(name) : known.length;
+
+    return Object.keys(values).sort((a, b) => place(a) - place(b));
+}
+
+// Those that somebody has changed. The engine has set all others by itself.
+export function changedIn(
+    values: LimitValues,
+    standards: LimitValues,
+): string[] {
+    return namesOf(values).filter((name) => values[name] !== standards[name]);
+}
+
 // "version-1, what a wish list may want", or "All versions together".
 export function placeOf(name: string, version: string | null): string {
     const { group } = wordsOf(name);
