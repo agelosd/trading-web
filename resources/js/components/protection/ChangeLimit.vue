@@ -21,6 +21,7 @@ import { euro } from '@/lib/format';
 import {
     allowed,
     limitText,
+    numberFrom,
     placeOf,
     typedFrom,
     valueFrom,
@@ -56,9 +57,15 @@ watch(open, () => {
 
 // The new value as the engine keeps it, or why it is not possible.
 const wanted = computed(() => {
-    const number = Number(typed.value);
-    if (typed.value === '' || Number.isNaN(number)) {
-        return { value: null, problem: '' };
+    const text = String(typed.value).trim();
+    const number = numberFrom(props.name, text);
+    if (number === null) {
+        const example = typedFrom(props.name, now.value, props.money);
+
+        return {
+            value: null,
+            problem: text && `Please type a number, for example ${example}.`,
+        };
     }
 
     const value = valueFrom(props.name, number, props.money);
@@ -136,9 +143,9 @@ function save(): void {
                         <Input
                             :id="`limit-${name}`"
                             v-model="typed"
-                            type="number"
+                            type="text"
                             inputmode="decimal"
-                            step="any"
+                            autocomplete="off"
                             class="w-36"
                             required
                         />

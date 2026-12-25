@@ -119,6 +119,19 @@ export function valueFrom(name: string, typed: number, money: number): number {
     return rounded(typed / factor[wordsOf(name).unit]);
 }
 
+// What somebody has typed, or null if it is no number. A comma is as good as a point: "5,5" is 5.5. In euros, coins and orders
+// (not in a percentage) they separate thousands if three digits follow: "20,000" and "20.000" are 20000.
+export function numberFrom(name: string, text: string): number | null {
+    const typed = text.replace(/[€%\s]/g, '').replaceAll(',', '.');
+    const thousands = /^\d{1,3}(\.\d{3})+$/.test(typed);
+    const plain =
+        thousands && wordsOf(name).unit !== 'percent'
+            ? typed.replaceAll('.', '')
+            : typed;
+
+    return /^-?(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : null;
+}
+
 // "5 %", "€20,000", "50"; with money also what a percentage is in euros.
 export function limitText(name: string, value: number, money?: number): string {
     switch (wordsOf(name).unit) {
