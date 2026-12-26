@@ -12,7 +12,10 @@ use Illuminate\Database\ConnectionInterface;
  * limits, how far each version is away from being stopped, and everything that has happened. The engine creates the tables;
  * the columns read here are the contract with it. Which numbers are allowed only the engine itself knows (EngineReader).
  *
- * The engine counts in dollars. Here everything is in euros: the money with which a version begins is MONEY euros.
+ * A version trades with a pool of money (trading.pools), and it is the pool that has a value and that is stopped. The one in
+ * charge trades with the pool that counts, and every version that only runs beside it with one of its own.
+ *
+ * The engine counts in dollars. Here everything is in euros: the money with which a pool begins is MONEY euros.
  *
  * @phpstan-type Stop array{at: CarbonImmutable, value: float, highest: float, largest_fall: float}
  * @phpstan-type Limits array{limits: array<string, float>, standards: array<string, float>}
@@ -23,7 +26,7 @@ use Illuminate\Database\ConnectionInterface;
 class ProtectionReader
 {
     /**
-     * Euros of play money with which every version begins. The limits are parts of this amount.
+     * Euros of play money with which every pool begins. The limits are parts of this amount.
      */
     public const MONEY = StrategyReader::MONEY;
 
@@ -56,7 +59,7 @@ class ProtectionReader
             'money' => self::MONEY,
             'kill_switch' => $this->killSwitch(),
             ...$limits[''],
-            'versions' => array_map(fn (array $row) => $this->version($row, $limits), $this->select('SELECT instance_id, money, valued_at, array_to_json(last_values) AS last, highest, highest_at FROM trading.accounts ORDER BY opened_at, instance_id')),
+            'versions' => array_map(fn (array $row) => $this->version($row, $limits), $this->select('SELECT instance_id, pool, money, valued_at, array_to_json(last_values) AS last, highest, highest_at FROM trading.accounts JOIN trading.pools ON pools.name = pool ORDER BY accounts.opened_at, instance_id')),
             'refused' => $this->refused($now),
             'history' => $this->history(),
         ];
@@ -76,14 +79,14 @@ class ProtectionReader
 
         return [
             'kill_switch' => $killSwitch['engaged'] ? $killSwitch['reason'] : null,
-            'stopped' => array_column($this->select('SELECT instance_id FROM trading.stops WHERE went_on_at IS NULL ORDER BY instance_id'), 'instance_id'),
+            'stopped' => array_column($this->select('SELECT instance_id FROM trading.stops JOIN trading.accounts USING (pool) WHERE went_on_at IS NULL ORDER BY instance_id'), 'instance_id'),
             'refused' => $this->refused($now)['count'],
         ];
     }
 
     private function isThere(): bool
     {
-        return (bool) $this->select("SELECT to_regclass('trading.kill_switch') IS NOT NULL AS there")[0]['there'];
+        return (bool) $this->select("SELECT to_regclass('trading.pools') IS NOT NULL AS there")[0]['there'];
     }
 
     /**
@@ -131,7 +134,7 @@ class ProtectionReader
         sort($values);
         $euros = fn (mixed $dollars) => round((float) $dollars / $money * self::MONEY, 2);
 
-        $stop = $this->select('SELECT stopped_at, value, highest, largest_fall FROM trading.stops WHERE instance_id = ? AND went_on_at IS NULL', [$name])[0] ?? null;
+        $stop = $this->select('SELECT stopped_at, value, highest, largest_fall FROM trading.stops WHERE pool = ? AND went_on_at IS NULL', [$row['pool']])[0] ?? null;
         $open = $stop === null ? 0 : $this->select('SELECT count(*) AS open FROM (SELECT 1 FROM trading.fills WHERE instance_id = ? GROUP BY exchange, contract HAVING sum(contracts::numeric) <> 0) AS positions', [$name])[0]['open'];
 
         return [
@@ -185,7 +188,7 @@ class ProtectionReader
     }
 
     /**
-     * Everything that has been changed and has happened, the newest first. A value of an account is in euros, the value of a
+     * Everything that has been changed and has happened, the newest first. The value of a pool is in euros, the value of a
      * limit as the engine keeps it.
      *
      * @return list<Change>
@@ -197,9 +200,9 @@ class ProtectionReader
             UNION ALL
             SELECT changed_at, CASE WHEN engaged THEN 'engaged' ELSE 'released' END, NULL, NULL, NULL, NULL, reason, id FROM trading.kill_switch
             UNION ALL
-            SELECT stopped_at, 'stopped', instance_id, NULL, stops.highest / money * ?, stops.value / money * ?, NULL, id FROM trading.stops JOIN trading.accounts USING (instance_id)
+            SELECT stopped_at, 'stopped', instance_id, NULL, stops.highest / money * ?, stops.value / money * ?, NULL, id FROM trading.stops JOIN trading.pools ON pools.name = pool JOIN trading.accounts USING (pool)
             UNION ALL
-            SELECT went_on_at, 'went on', instance_id, NULL, NULL, NULL, NULL, id FROM trading.stops WHERE went_on_at IS NOT NULL
+            SELECT went_on_at, 'went on', instance_id, NULL, NULL, NULL, NULL, id FROM trading.stops JOIN trading.accounts USING (pool) WHERE went_on_at IS NOT NULL
             ORDER BY at DESC, what, id DESC
             SQL.' LIMIT '.self::SHOWN, [self::MONEY, self::MONEY]);
 

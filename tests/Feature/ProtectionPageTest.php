@@ -13,7 +13,8 @@ use Tests\TestCase;
 
 /**
  * The page "Protection" and its notes on other pages, against a throwaway PostgreSQL database with the engine's tables and a
- * pretend engine. All numbers are invented. Every version begins with $107,000, which the pages show as 100,000 euros.
+ * pretend engine. All numbers are invented. Every pool begins with $107,000, which the pages show as 100,000 euros. The first
+ * version trades with the pool that counts, as in the engine, and each of the others with one that has its own name.
  */
 class ProtectionPageTest extends TestCase
 {
@@ -59,6 +60,18 @@ class ProtectionPageTest extends TestCase
             ->where('protection.readable', true)
             ->where('protection.data', null)
         );
+        $this->assertNotes(['kill_switch' => null, 'stopped' => [], 'refused' => 0]);
+    }
+
+    /**
+     * The new dashboard may be there before the new engine has been started.
+     */
+    public function test_a_database_from_before_there_was_a_pool()
+    {
+        $this->createProtectionTables();
+        DB::connection('trade')->statement('DROP TABLE trading.pools CASCADE');
+
+        $this->get(route('protection'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('protection.readable', true)->where('protection.data', null));
         $this->assertNotes(['kill_switch' => null, 'stopped' => [], 'refused' => 0]);
     }
 
@@ -116,6 +129,19 @@ class ProtectionPageTest extends TestCase
                 'stop' => null,
                 'open_positions' => 0,
             ]])
+        );
+    }
+
+    public function test_who_has_begun_first_comes_first()
+    {
+        $this->createProtectionTables();
+        $this->saveAccount('version-1', [107_000], highest: 107_000);
+        $this->saveAccount('version-2', [107_000], highest: 107_000);
+        DB::connection('trade')->table('trading.accounts')->where('instance_id', 'version-2')->update(['opened_at' => '2027-01-02 17:00+00']);
+
+        $this->get(route('protection'))->assertInertia(fn (Assert $page) => $page
+            ->where('protection.data.versions.0.name', 'version-2')
+            ->where('protection.data.versions.1.name', 'version-1')
         );
     }
 
@@ -189,6 +215,7 @@ class ProtectionPageTest extends TestCase
         $this->saveAccount('version-2');
         $this->saveStop('version-1', '2027-01-05 03:09+00', value: 80_250, highest: 107_000, fall: 21_400, wentOnAt: '2027-01-06 08:00+00');
         $this->saveStop('version-1', '2027-01-13 09:39+00', value: 85_600, highest: 107_000, fall: 21_400);
+        $this->saveStop('version-2', '2027-01-04 03:19+00', value: 53_500, highest: 107_000, fall: 53_500, wentOnAt: '2027-01-04 09:00+00');
         $this->saveTrade('version-1', 'North', 'AAA-1', 0.3);
         $this->saveTrade('version-1', 'North', 'AAA-1', -0.1);
         $this->saveTrade('version-1', 'South', 'AAA-1', -5);
@@ -207,6 +234,8 @@ class ProtectionPageTest extends TestCase
                 ['at' => '2027-01-13T09:39:00.000000Z', 'what' => 'stopped', 'version' => 'version-1', 'limit' => null, 'before' => 100_000, 'after' => 80_000, 'reason' => null],
                 ['at' => '2027-01-06T08:00:00.000000Z', 'what' => 'went on', 'version' => 'version-1', 'limit' => null, 'before' => null, 'after' => null, 'reason' => null],
                 ['at' => '2027-01-05T03:09:00.000000Z', 'what' => 'stopped', 'version' => 'version-1', 'limit' => null, 'before' => 100_000, 'after' => 75_000, 'reason' => null],
+                ['at' => '2027-01-04T09:00:00.000000Z', 'what' => 'went on', 'version' => 'version-2', 'limit' => null, 'before' => null, 'after' => null, 'reason' => null],
+                ['at' => '2027-01-04T03:19:00.000000Z', 'what' => 'stopped', 'version' => 'version-2', 'limit' => null, 'before' => 100_000, 'after' => 50_000, 'reason' => null],
             ])
         );
         $this->assertNotes(['kill_switch' => null, 'stopped' => ['version-1'], 'refused' => 0]);
@@ -332,10 +361,16 @@ class ProtectionPageTest extends TestCase
      */
     private function saveAccount(string $version, array $values = [107_000, 107_000, 107_000], int $highest = 107_000, ?string $valuedAt = '2027-01-13 09:49+00'): void
     {
-        DB::connection('trade')->table('trading.accounts')->insert([
-            'instance_id' => $version, 'money' => 107_000, 'opened_at' => '2027-01-02 18:00+00', 'valued_at' => $valuedAt,
+        DB::connection('trade')->table('trading.pools')->insert([
+            'name' => self::poolOf($version), 'money' => 107_000, 'opened_at' => '2027-01-02 18:00+00', 'valued_at' => $valuedAt,
             'last_values' => '{'.implode(',', $values).'}', 'highest' => $highest, 'highest_at' => '2027-01-08 12:19+00',
         ]);
+        DB::connection('trade')->table('trading.accounts')->insert(['instance_id' => $version, 'pool' => self::poolOf($version), 'opened_at' => '2027-01-02 18:00+00']);
+    }
+
+    private static function poolOf(string $version): string
+    {
+        return $version === 'version-1' ? 'pool' : $version;
     }
 
     private function saveLimit(?string $version, string $name, float $value, ?float $before = null, string $at = '2027-01-02 18:00+00'): void
@@ -356,7 +391,7 @@ class ProtectionPageTest extends TestCase
 
     private function saveStop(string $version, string $at, int $value, int $highest, int $fall, ?string $wentOnAt = null): void
     {
-        DB::connection('trade')->table('trading.stops')->insert(['instance_id' => $version, 'stopped_at' => $at, 'value' => $value, 'highest' => $highest, 'largest_fall' => $fall, 'went_on_at' => $wentOnAt]);
+        DB::connection('trade')->table('trading.stops')->insert(['pool' => self::poolOf($version), 'stopped_at' => $at, 'value' => $value, 'highest' => $highest, 'largest_fall' => $fall, 'went_on_at' => $wentOnAt]);
     }
 
     private function saveTrade(string $version, ?string $exchange, ?string $contract, ?float $contracts): void
