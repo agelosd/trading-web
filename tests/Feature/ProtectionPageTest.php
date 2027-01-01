@@ -69,7 +69,7 @@ class ProtectionPageTest extends TestCase
     public function test_a_database_from_before_there_was_a_pool()
     {
         $this->createProtectionTables();
-        DB::connection('trade')->statement('DROP TABLE trading.pools CASCADE');
+        DB::connection('trade')->statement('DROP TABLE trading.pools, trading.transfers CASCADE');
 
         $this->get(route('protection'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('protection.readable', true)->where('protection.data', null));
         $this->assertNotes(['kill_switch' => null, 'stopped' => [], 'refused' => 0]);

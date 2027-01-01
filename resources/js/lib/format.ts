@@ -110,6 +110,14 @@ export function calendarDay(value: string | null | undefined): string {
     });
 }
 
+// "11 January", for a sentence, in the time of this device.
+export function dayInWords(value: string): string {
+    return new Date(value).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+    });
+}
+
 // A moment with its weekday, for a sentence, in the time of this device.
 export function moment(value: string | null | undefined): string {
     if (!value) {

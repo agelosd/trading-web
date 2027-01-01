@@ -1,5 +1,5 @@
--- The tables of the engine that the page "Protection" reads, with only the columns that it reads. The engine creates the real
--- ones (repo trade, db/migrations).
+-- The tables of the engine that the page "Protection" and the notices about money read, with only the columns that they read. The
+-- engine creates the real ones (repo trade, db/migrations).
 CREATE TABLE trading.pools (
     name text PRIMARY KEY, money double precision NOT NULL, opened_at timestamptz NOT NULL, valued_at timestamptz,
     last_values double precision[] NOT NULL DEFAULT '{}', highest double precision NOT NULL, highest_at timestamptz NOT NULL
@@ -25,4 +25,9 @@ CREATE TABLE trading.orders (
     client_order_id text PRIMARY KEY, instance_id text NOT NULL, symbol text NOT NULL, updated_at timestamptz NOT NULL,
     reason text NOT NULL DEFAULT '', turn smallint, exchange text, limit_reached boolean NOT NULL DEFAULT false
 );
+CREATE TABLE trading.transfers (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, pool text NOT NULL REFERENCES trading.pools, sender text, receiver text NOT NULL,
+    amount double precision NOT NULL, sent_at timestamptz NOT NULL, arrives_at timestamptz NOT NULL, reason text NOT NULL, free double precision
+);
 ALTER TABLE trading.fills ADD COLUMN exchange text, ADD COLUMN contract text, ADD COLUMN contracts double precision;
+ALTER TABLE trading.equity ADD COLUMN brokers jsonb;

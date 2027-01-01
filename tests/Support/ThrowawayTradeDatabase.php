@@ -89,7 +89,8 @@ trait ThrowawayTradeDatabase
         }
 
         DB::purge('trade');
-        DB::connection('throwaway_admin')->statement("DROP DATABASE IF EXISTS {$this->throwawayDatabase} WITH (FORCE)");
+        // The server itself sometimes looks into a new database for a moment, to clean it up. Nobody may end that, so it is tried again.
+        retry(100, fn () => DB::connection('throwaway_admin')->statement("DROP DATABASE IF EXISTS {$this->throwawayDatabase} WITH (FORCE)"), 100);
         DB::purge('throwaway_admin');
         $this->throwawayDatabase = null;
     }

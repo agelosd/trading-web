@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\History\HistoryReading;
+use App\Money\MoneyReader;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -16,6 +19,8 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
+    public function __construct(private readonly MoneyReader $money) {}
+
     /**
      * Determines the current asset version.
      *
@@ -27,7 +32,8 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Define the props that are shared by default.
+     * Define the props that are shared by default. "money" is what every page says at its top: a page that asks only for some of
+     * its numbers again does not read it again.
      *
      * @see https://inertiajs.com/shared-data
      *
@@ -42,6 +48,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'money' => fn () => $request->user() === null ? null : HistoryReading::attempt(fn () => $this->money->alerts(CarbonImmutable::now())),
         ];
     }
 }

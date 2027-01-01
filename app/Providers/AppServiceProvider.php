@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Engine\EngineClient;
 use App\History\TradeHistory;
+use App\Money\MoneyReader;
 use App\Protection\ProtectionReader;
 use App\Strategy\StrategyReader;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TradeHistory::class, fn () => new TradeHistory(DB::connection('trade')));
         $this->app->bind(StrategyReader::class, fn () => new StrategyReader(DB::connection('trade')));
         $this->app->bind(ProtectionReader::class, fn () => new ProtectionReader(DB::connection('trade')));
+        $this->app->bind(MoneyReader::class, fn () => new MoneyReader(DB::connection('trade')));
     }
 
     /**
